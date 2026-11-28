@@ -2199,6 +2199,7 @@ export type AjusteCotizacion = {
   // Solo presentes en los listados (include del servicio)
   usuario?: { nombre: string };
   notaCredito?: { id: string; numero: string; estadoDTE: EstadoDTE } | null;
+  factura?: { estadoDTE: EstadoDTE } | null;
 };
 
 export type ResultadoAjuste = {

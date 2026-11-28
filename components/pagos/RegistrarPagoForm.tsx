@@ -54,15 +54,21 @@ export function RegistrarPagoForm({ facturaId, clienteId, saldoPendiente, onClos
     try { return new Decimal(monto).gt(saldo); } catch { return false; }
   })();
 
+  // El backend rechaza un consumo de saldo a favor que exceda el saldo de la factura: no puede generar un nuevo excedente.
+  const topeSaldoFavor = Decimal.min(saldoFavor, Decimal.max(saldo, 0));
+  const mensajeTope = saldoFavor.lte(saldo)
+    ? `El monto supera el saldo a favor disponible (${formatCurrency(saldoFavor.toFixed(2))}).`
+    : `El monto supera el saldo pendiente de la factura (${formatCurrency(saldo.toFixed(2))}).`;
+
   // El backend también valida, pero bloqueamos antes para dar el error junto al campo.
   const excedeSaldoFavor = (() => {
     if (metodo !== 'SALDO_A_FAVOR') return false;
-    try { return new Decimal(monto).gt(saldoFavor); } catch { return false; }
+    try { return new Decimal(monto).gt(topeSaldoFavor); } catch { return false; }
   })();
 
   async function onSubmit(values: Form) {
-    if (values.metodoPago === 'SALDO_A_FAVOR' && new Decimal(values.monto).gt(saldoFavor)) {
-      setError('monto', { message: `El monto supera el saldo a favor disponible (${formatCurrency(saldoFavor.toFixed(2))}).` });
+    if (values.metodoPago === 'SALDO_A_FAVOR' && new Decimal(values.monto).gt(topeSaldoFavor)) {
+      setError('monto', { message: mensajeTope });
       return;
     }
     try {
@@ -115,7 +121,7 @@ export function RegistrarPagoForm({ facturaId, clienteId, saldoPendiente, onClos
           />
           {errors.monto && <p className="text-xs text-danger mt-1">{errors.monto.message}</p>}
           {!errors.monto && excedeSaldoFavor && (
-            <p className="text-xs text-danger mt-1">El monto supera el saldo a favor disponible ({formatCurrency(saldoFavor.toFixed(2))}).</p>
+            <p className="text-xs text-danger mt-1">{mensajeTope}</p>
           )}
         </div>
         <div>
@@ -155,7 +161,7 @@ export function RegistrarPagoForm({ facturaId, clienteId, saldoPendiente, onClos
           {errors.notas && <p className="text-xs text-danger mt-1">{errors.notas.message}</p>}
         </div>
       </div>
-      {sobrepago && (
+      {sobrepago && metodo !== 'SALDO_A_FAVOR' && (
         <div className="flex items-center gap-2 bg-warn-soft text-warn text-xs rounded-md px-3 py-2">
           <Icon name="alertTriangle" size={12} />
           <span>El monto supera el saldo pendiente ({formatCurrency(saldoPendiente)}). Se registrará igual y la factura quedará en sobrepago.</span>
@@ -167,6 +173,7 @@ export function RegistrarPagoForm({ facturaId, clienteId, saldoPendiente, onClos
         variant="primary"
         onCancel={onClose ?? onSuccess ?? (() => {})}
         onConfirm={handleSubmit(onSubmit)}
+        confirmDisabled={excedeSaldoFavor}
       />
     </form>
   );

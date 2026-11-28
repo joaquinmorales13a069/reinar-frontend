@@ -8,9 +8,10 @@ type ConfirmRowProps = {
   onConfirm: () => void;
   confirmLabel?: string;
   variant?: 'danger' | 'primary';
+  confirmDisabled?: boolean;
 };
 
-export function ConfirmRow({ message, onCancel, onConfirm, confirmLabel = 'Confirmar', variant = 'danger' }: ConfirmRowProps) {
+export function ConfirmRow({ message, onCancel, onConfirm, confirmLabel = 'Confirmar', variant = 'danger', confirmDisabled = false }: ConfirmRowProps) {
   const confirmCls = variant === 'danger'
     ? 'inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium bg-danger text-white hover:opacity-90 transition-opacity w-full sm:w-auto justify-center'
     : 'inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium bg-accent text-navy hover:bg-accent-dim transition-colors w-full sm:w-auto justify-center';
@@ -29,7 +30,7 @@ export function ConfirmRow({ message, onCancel, onConfirm, confirmLabel = 'Confi
         >
           Cancelar
         </button>
-        <button type="button" className={confirmCls} onClick={onConfirm}>
+        <button type="button" className={`${confirmCls} disabled:opacity-50 disabled:cursor-not-allowed`} onClick={onConfirm} disabled={confirmDisabled}>
           {confirmLabel}
         </button>
       </div>

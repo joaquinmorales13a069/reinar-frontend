@@ -303,6 +303,9 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
                 {cotizacion.items.map((orig, i) => {
                   const errIt = errors.items?.[i];
                   const periodo = valores.items?.[i]?.periodo ?? orig.periodo;
+                  // Mismas reglas que el backend: EQUIPO siempre 1 unidad; SERVICIO y CONSUMIBLE no se rentan por días.
+                  const unidadesFijas = orig.tipo === 'EQUIPO';
+                  const diasFijos = orig.tipo === 'SERVICIO' || orig.tipo === 'CONSUMIBLE';
                   return (
                     <tr key={orig.id} className="border-t border-bd align-top">
                       <td className="px-2 py-2">
@@ -317,8 +320,11 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
                           min={1}
                           max={orig.cantidadUnidades}
                           step={1}
+                          // readOnly y no disabled: RHF descarta el valor de los campos disabled y el ítem llegaría sin unidades.
+                          readOnly={unidadesFijas}
+                          aria-disabled={unidadesFijas}
                           {...register(`items.${i}.cantidadUnidades`, { valueAsNumber: true })}
-                          className={`${inputBase} font-mono`}
+                          className={`${inputBase} font-mono ${unidadesFijas ? 'opacity-50 cursor-not-allowed' : ''}`}
                         />
                         {errIt?.cantidadUnidades && (
                           <p className="text-xs text-danger mt-1">{errIt.cantidadUnidades.message}</p>
@@ -329,8 +335,10 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
                           type="number"
                           min={1}
                           step={1}
+                          readOnly={diasFijos}
+                          aria-disabled={diasFijos}
                           {...register(`items.${i}.cantidadDias`, { valueAsNumber: true })}
-                          className={`${inputBase} font-mono`}
+                          className={`${inputBase} font-mono ${diasFijos ? 'opacity-50 cursor-not-allowed' : ''}`}
                         />
                         {errIt?.cantidadDias && (
                           <p className="text-xs text-danger mt-1">{errIt.cantidadDias.message}</p>
