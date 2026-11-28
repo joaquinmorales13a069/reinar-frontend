@@ -30,7 +30,7 @@ export const registrarPagoSchema = z.object({
   fecha: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida (formato YYYY-MM-DD)'),
-  metodoPago: z.enum(['EFECTIVO', 'TRANSFERENCIA', 'CHEQUE', 'TARJETA', 'OTRO'], {
+  metodoPago: z.enum(['EFECTIVO', 'TRANSFERENCIA', 'CHEQUE', 'TARJETA', 'OTRO', 'SALDO_A_FAVOR'], {
     message: 'Selecciona el método de pago',
   }),
   referencia: z.string().max(50, 'Máximo 50 caracteres').optional(),
