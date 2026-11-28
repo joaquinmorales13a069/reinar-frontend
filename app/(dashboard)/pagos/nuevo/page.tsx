@@ -71,6 +71,7 @@ function Contenido() {
         <FormSection title="Datos del pago">
           <RegistrarPagoForm
             facturaId={factura.id}
+            clienteId={factura.cliente.id}
             saldoPendiente={factura.saldoPendiente}
             onSuccess={() => router.push('/pagos')}
           />

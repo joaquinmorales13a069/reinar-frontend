@@ -48,6 +48,7 @@ export function PagosCard({ factura, isOperador, isAdminOGerente }: Props) {
         <div className="p-4">
           <RegistrarPagoForm
             facturaId={factura.id}
+            clienteId={factura.clienteId}
             saldoPendiente={factura.saldoPendiente}
             onClose={() => setRegistrarOpen(false)}
           />

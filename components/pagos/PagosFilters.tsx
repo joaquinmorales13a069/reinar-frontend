@@ -8,9 +8,10 @@ import type { FiltrosPagos, MetodoPago } from '@/types/api';
 
 // ANTICIPO aparece como chip filtrable (no creable). Permite auditar los
 // depósitos generados internamente al aprobar cotizaciones.
-const METODOS: MetodoPago[] = ['EFECTIVO', 'TRANSFERENCIA', 'CHEQUE', 'TARJETA', 'OTRO', 'ANTICIPO'];
+const METODOS: MetodoPago[] = ['EFECTIVO', 'TRANSFERENCIA', 'CHEQUE', 'TARJETA', 'OTRO', 'ANTICIPO', 'SALDO_A_FAVOR'];
 
 function metodoLabel(m: MetodoPago): string {
+  if (m === 'SALDO_A_FAVOR') return 'Saldo a favor';
   return m[0] + m.slice(1).toLowerCase();
 }
 

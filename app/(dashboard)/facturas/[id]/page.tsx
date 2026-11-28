@@ -20,6 +20,7 @@ import { PeriodoFacturaCard } from '@/components/facturas/detalle/PeriodoFactura
 import { ActaFisicaCard } from '@/components/facturas/detalle/ActaFisicaCard';
 import { AjustarEstadoCard } from '@/components/facturas/detalle/AjustarEstadoCard';
 import { HeaderAcciones } from '@/components/facturas/detalle/HeaderAcciones';
+import { HistorialAjustesCard } from '@/components/ajustes/HistorialAjustesCard';
 import { DteSection } from '@/components/dte/DteSection';
 import {
   useFactura,
@@ -243,6 +244,7 @@ export default function FacturaDetallePage({ params }: { params: Promise<{ id: s
           />
           <ItemsFacturadosCard factura={factura} />
           <PagosCard factura={factura} isOperador={isOperador} isAdminOGerente={isAdminOGerente} />
+          <HistorialAjustesCard facturaId={factura.id} />
         </div>
         <div className="space-y-4">
           <ProgresoCobroCard factura={factura} />

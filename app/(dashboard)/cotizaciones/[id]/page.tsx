@@ -10,6 +10,7 @@ import { ItemsTabla } from '@/components/cotizaciones/detalle/ItemsTabla';
 import { ResumenLateral } from '@/components/cotizaciones/detalle/ResumenLateral';
 import { AccionesEstado } from '@/components/cotizaciones/detalle/AccionesEstado';
 import { VariantesCard } from '@/components/cotizaciones/detalle/VariantesCard';
+import { HistorialAjustesCard } from '@/components/ajustes/HistorialAjustesCard';
 import { DepositoPanel } from '@/components/cotizaciones/DepositoPanel';
 import { useCotizacion } from '@/hooks/use-cotizaciones';
 import { formatDate } from '@/lib/utils';
@@ -91,6 +92,8 @@ export default function CotizacionDetallePage({ params }: { params: Promise<{ id
           )}
 
           <VariantesCard cotizacion={cot} />
+
+          <HistorialAjustesCard cotizacionId={cot.id} />
         </div>
 
         <ResumenLateral cotizacion={cot} />
