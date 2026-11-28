@@ -155,8 +155,13 @@ function notificarResultado(res: ResultadoAjuste) {
   const numero = res.ajuste.numero;
   // Si la emisión quedó pendiente, el mensaje de NC emitida sería falso aunque MH haya rechazado la anulación.
   if (res.estadoFiscal === 'PENDIENTE_EMISION') {
+    // Sin error, el documento quedó PROCESANDO en Hacienda: no falló, se confirma al sincronizar.
+    if (!res.errorEmision) {
+      toast.info(`Ajuste ${numero} aplicado. El documento está en proceso en Hacienda; el estado se actualizará al sincronizar.`);
+      return;
+    }
     toast.warning(
-      `El ajuste se aplicó pero la emisión falló: ${res.errorEmision ?? 'error desconocido'}. Emití el DTE desde la factura.`,
+      `El ajuste se aplicó pero la emisión falló: ${res.errorEmision}. Emití el DTE desde la factura.`,
     );
     return;
   }
