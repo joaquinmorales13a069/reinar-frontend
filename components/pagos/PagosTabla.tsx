@@ -3,6 +3,7 @@
 import { Fragment, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/ui/Icon';
+import { METODO_PAGO_LABEL } from '@/lib/metodos-pago';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Spinner } from '@/components/ui/Spinner';
@@ -89,7 +90,7 @@ export function PagosTabla({ pagos, loading, page, pageSize, total, onPage, canE
                     <div className="mt-0.5"><FacturaEstadoBadge estado={p.factura.estado} /></div>
                   </td>
                   <td className="px-4 py-2.5 text-tx">{nombreCliente(p.factura.cliente)}</td>
-                  <td className="px-4 py-2.5"><Badge status={p.metodoPago} /></td>
+                  <td className="px-4 py-2.5"><Badge status={METODO_PAGO_LABEL[p.metodoPago]} /></td>
                   <td className="px-4 py-2.5 font-mono text-xs text-tx-3">{p.referencia ?? '—'}</td>
                   <td className="px-4 py-2.5 font-mono text-xs text-tx-2">{formatDate(p.fecha)}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums font-medium text-ok">{formatCurrency(p.monto)}</td>

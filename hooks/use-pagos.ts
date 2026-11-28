@@ -92,6 +92,8 @@ export function useCrearPago() {
       // facturas también porque su columna "Saldo" cambia.
       qc.invalidateQueries({ queryKey: ['pagos', facturaId] });
       qc.invalidateQueries({ queryKey: ['pagos-listado'] });
+      // Un pago con SALDO_A_FAVOR consume (o al eliminarse restituye) el saldo del cliente.
+      qc.invalidateQueries({ queryKey: ['saldo-favor'] });
       qc.invalidateQueries({ queryKey: ['factura', facturaId] });
       qc.invalidateQueries({ queryKey: ['facturas'] });
       qc.invalidateQueries({ queryKey: ['facturas-pendientes'] });
@@ -115,6 +117,8 @@ export function useEliminarPago() {
     onSuccess: (_d, { facturaId }) => {
       qc.invalidateQueries({ queryKey: ['pagos', facturaId] });
       qc.invalidateQueries({ queryKey: ['pagos-listado'] });
+      // Un pago con SALDO_A_FAVOR consume (o al eliminarse restituye) el saldo del cliente.
+      qc.invalidateQueries({ queryKey: ['saldo-favor'] });
       qc.invalidateQueries({ queryKey: ['factura', facturaId] });
       qc.invalidateQueries({ queryKey: ['facturas'] });
       qc.invalidateQueries({ queryKey: ['facturas-pendientes'] });

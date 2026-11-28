@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Icon } from '@/components/ui/Icon';
 import { ConfirmRow } from '@/components/ui/ConfirmRow';
 import { GenerarFacturaModal } from '@/components/cotizaciones/GenerarFacturaModal';
+import { ROLES_AJUSTE } from '@/components/cotizaciones/ajuste/AjusteRentaForm';
 import {
   descargarCotizacionPdf,
   useCambiarEstadoCotizacion,
@@ -28,6 +29,7 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
   const crearVariante = useCrearVariante();
   const user = useAuthStore((s) => s.user);
   const puedeEscribir = !!user && user.rol !== 'VISUALIZADOR';
+  const puedeAjustar = !!user && ROLES_AJUSTE.includes(user.rol);
   // El backend revalida; esto solo evita el round-trip con un hint claro.
   const varianteAprobada = (cotizacion.variantes ?? []).some((v) => v.estado === 'APROBADA');
 
@@ -164,6 +166,11 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
         >
           <Icon name="package" size={14} /> Crear acta de entrega
         </button>
+      )}
+      {cotizacion.estado === 'APROBADA' && puedeAjustar && (
+        <Link href={`/cotizaciones/${cotizacion.id}/ajustar`} className={`${btnBase} border border-bd text-tx-2 hover:bg-bg-sunken`}>
+          <Icon name="edit" size={14} /> Ajustar renta
+        </Link>
       )}
       {botones}
 

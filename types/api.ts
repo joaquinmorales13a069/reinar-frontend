@@ -1029,7 +1029,8 @@ export type MetodoPago =
   | 'CHEQUE'
   | 'TARJETA'
   | 'OTRO'
-  | 'ANTICIPO';
+  | 'ANTICIPO'
+  | 'SALDO_A_FAVOR';
 
 // Forma que devuelve FacturaLlama y persistimos en dteRespuestaMH:
 // { id, controlNumber, status, mhResponse: { data: {...}, status, statusText } }.
@@ -2116,4 +2117,140 @@ export type FiltrosReporteInventario = {
   bodegaId?: string;
   categoriaId?: string;
   proyectoId?: string;
+};
+
+// ─── Ajuste de renta y excedentes ───────────────────────────────────
+
+export type RutaAjuste = 'SIN_FACTURA' | 'SIN_DTE' | 'REEMISION' | 'NOTA_CREDITO';
+export type RutaPreview = 'SIN_FACTURA' | 'SIN_DTE' | 'REEMISION_O_NOTA_CREDITO' | 'NOTA_CREDITO';
+export type EstadoFiscalAjuste = 'COMPLETADO' | 'PENDIENTE_EMISION';
+export type DestinoExcedente = 'DEVOLUCION' | 'SALDO_A_FAVOR';
+export type EstadoDevolucion = 'PENDIENTE' | 'REALIZADA';
+export type TipoMovimientoSaldo = 'ABONO' | 'CONSUMO';
+
+export type ItemAjusteInput = {
+  id: string;
+  cantidadUnidades: number;
+  cantidadDias: number;
+  periodo: PeriodoItem;
+  periodoCustomLabel?: string | null;
+  tarifaAplicada: string;
+};
+
+export type AjusteInput = {
+  motivo: string;
+  periodoRentaInicio: string;
+  periodoRentaFin: string;
+  items: ItemAjusteInput[];
+  destinoExcedente?: DestinoExcedente;
+};
+
+export type ItemSnapshot = {
+  id: string;
+  descripcion: string;
+  cantidadUnidades: number;
+  cantidadDias: number;
+  periodo: PeriodoItem;
+  periodoCustomLabel: string | null;
+  tarifaAplicada: string;
+  tarifaCustom: string | null;
+  esTarifaCustom: boolean;
+  subtotal: string;
+};
+
+export type PreviewAjuste = {
+  ruta: RutaPreview;
+  subtotalNuevo: string;
+  montoIvaNuevo: string;
+  totalAnterior: string;
+  totalNuevo: string;
+  diferencia: string;
+  excedenteEstimado: string | null;
+  advertencias: string[];
+  itemsNuevos: ItemSnapshot[];
+  dte: { tipoDTE: TipoDTE; controlNumber: string | null } | null;
+};
+
+export type AjusteCotizacion = {
+  id: string;
+  numero: string;
+  cotizacionId: string;
+  facturaId: string | null;
+  usuarioId: string;
+  motivo: string;
+  ruta: RutaAjuste;
+  estadoFiscal: EstadoFiscalAjuste;
+  totalAnterior: string;
+  totalNuevo: string;
+  diferencia: string;
+  periodoRentaInicioAnterior: string | null;
+  periodoRentaFinAnterior: string | null;
+  periodoRentaInicioNuevo: string;
+  periodoRentaFinNuevo: string;
+  itemsAnteriores: ItemSnapshot[];
+  itemsNuevos: ItemSnapshot[];
+  dteIdAnulado: string | null;
+  dteControlNumberAnulado: string | null;
+  notaCreditoId: string | null;
+  excedente: string | null;
+  destinoExcedente: DestinoExcedente | null;
+  mensajeMH: string | null;
+  createdAt: string;
+  // Solo presentes en los listados (include del servicio)
+  usuario?: { nombre: string };
+  notaCredito?: { id: string; numero: string; estadoDTE: EstadoDTE } | null;
+  factura?: { estadoDTE: EstadoDTE } | null;
+};
+
+export type ResultadoAjuste = {
+  ajuste: AjusteCotizacion;
+  rutaEfectiva: RutaAjuste;
+  estadoFiscal: EstadoFiscalAjuste;
+  mensajeMH: string | null;
+  errorEmision: string | null;
+};
+
+export type DevolucionCliente = {
+  id: string;
+  clienteId: string;
+  facturaId: string;
+  ajusteId: string;
+  monto: string;
+  estado: EstadoDevolucion;
+  metodoPago: MetodoPago | null;
+  referencia: string | null;
+  fechaRealizada: string | null;
+  notas: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MovimientoSaldoCliente = {
+  id: string;
+  clienteId: string;
+  tipo: TipoMovimientoSaldo;
+  monto: string;
+  facturaOrigenId: string | null;
+  ajusteId: string | null;
+  pagoId: string | null;
+  createdAt: string;
+};
+
+export type SaldoFavor = {
+  saldo: string;
+  movimientos: MovimientoSaldoCliente[];
+};
+
+export type FiltrosDevoluciones = {
+  clienteId?: string;
+  estado?: EstadoDevolucion;
+  page?: number;
+  limit?: number;
+};
+
+export type RealizarDevolucionDto = {
+  metodoPago: Exclude<MetodoPago, 'ANTICIPO' | 'SALDO_A_FAVOR'>;
+  referencia?: string;
+  fechaRealizada: string;
+  notas?: string;
 };

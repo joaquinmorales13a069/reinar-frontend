@@ -6,6 +6,8 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Spinner } from '@/components/ui/Spinner';
 import { ContactosDeCliente } from '@/components/clientes/ContactosDeCliente';
+import { SaldoFavorCard } from '@/components/clientes/SaldoFavorCard';
+import { DevolucionesCard } from '@/components/clientes/DevolucionesCard';
 import { ProyectosClienteCard } from '@/components/proyectos/ProyectosClienteCard';
 import { useCliente } from '@/hooks/use-clientes';
 import { useCotizaciones } from '@/hooks/use-cotizaciones';
@@ -309,6 +311,8 @@ export function ClienteDetalle({ id }: { id: string }) {
               </table>
             )}
           </div>
+          <SaldoFavorCard clienteId={id} />
+          <DevolucionesCard clienteId={id} />
         </div>
       </div>
 
