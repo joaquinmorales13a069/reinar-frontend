@@ -43,7 +43,7 @@ export function AjustePreviewPanel({ estado, destino, onDestinoChange }: Props) 
       <h3 className="text-base font-semibold text-tx">Vista previa</h3>
 
       {estado.tipo === 'invalido' && (
-        <p className="text-sm text-tx-3">Completá el formulario para calcular el ajuste.</p>
+        <p className="text-sm text-tx-3">Corregí los ítems y las fechas para calcular el ajuste.</p>
       )}
       {estado.tipo === 'sin-cambios' && (
         <p className="text-sm text-tx-3">Modificá al menos un ítem para calcular el ajuste.</p>

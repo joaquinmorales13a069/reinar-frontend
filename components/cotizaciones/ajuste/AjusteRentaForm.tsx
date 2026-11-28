@@ -9,8 +9,14 @@ import Decimal from 'decimal.js';
 import { toast } from 'sonner';
 import { Icon } from '@/components/ui/Icon';
 import { FormSection } from '@/components/ui/FormSection';
-import { AjustePreviewPanel, type EstadoPreview } from '@/components/cotizaciones/ajuste/AjustePreviewPanel';
-import { ConfirmarAjusteDialog } from '@/components/cotizaciones/ajuste/ConfirmarAjusteDialog';
+import { Spinner } from '@/components/ui/Spinner';
+import { ConfirmRow } from '@/components/ui/ConfirmRow';
+import {
+  AjustePreviewPanel,
+  LABEL_DESTINO,
+  textoRuta,
+  type EstadoPreview,
+} from '@/components/cotizaciones/ajuste/AjustePreviewPanel';
 import { usePreviewAjuste, useAplicarAjuste } from '@/hooks/use-ajustes';
 import { fechaSVToIso, formatCurrency } from '@/lib/utils';
 import type {
@@ -36,6 +42,8 @@ const PERIODOS: { value: PeriodoItem; label: string }[] = [
 ];
 
 const DEBOUNCE_PREVIEW_MS = 400;
+// El motivo no afecta el cálculo: un placeholder fijo evita re-calcular la preview en cada tecla del motivo.
+const MOTIVO_PREVIEW = 'Vista previa de ajuste de renta';
 
 const enteroPositivo = z
   .number({ message: 'Requerido' })
@@ -113,7 +121,7 @@ function itemCambio(orig: CotizacionItem, it: ItemForm): boolean {
 function construirInput(
   originales: Map<string, CotizacionItem>,
   data: FormValues,
-): Omit<AjusteInput, 'destinoExcedente'> | null {
+): Omit<AjusteInput, 'motivo' | 'destinoExcedente'> | null {
   const items: ItemAjusteInput[] = data.items
     .filter((it) => {
       const orig = originales.get(it.id);
@@ -129,7 +137,6 @@ function construirInput(
     }));
   if (items.length === 0) return null;
   return {
-    motivo: data.motivo.trim(),
     periodoRentaInicio: fechaSVToIso(data.periodoRentaInicio),
     periodoRentaFin: fechaSVToIso(data.periodoRentaFin),
     items,
@@ -176,7 +183,8 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
   const router = useRouter();
   const { mutateAsync: calcularPreview } = usePreviewAjuste(cotizacion.id);
   const aplicar = useAplicarAjuste(cotizacion.id);
-  const [confirmando, setConfirmando] = useState(false);
+  // Guarda la clave de la preview confirmada: si el input cambia, el resumen deja de ser válido y se oculta.
+  const [claveConfirmando, setClaveConfirmando] = useState<string | null>(null);
 
   const originales = useMemo(
     () => new Map(cotizacion.items.map((it) => [it.id, it])),
@@ -207,7 +215,7 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
   });
 
   const valores = useWatch({ control });
-  const parseado = schema.safeParse(valores);
+  const parseado = schema.safeParse({ ...valores, motivo: MOTIVO_PREVIEW });
   const input = parseado.success ? construirInput(originales, parseado.data) : null;
   const sinCambios = parseado.success && input === null;
   // La clave serializada evita disparar la preview si el usuario solo cambió el destino del excedente.
@@ -220,13 +228,14 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
     | null
   >(null);
   const claveVigente = useRef<string | null>(null);
+  const enviando = useRef(false);
 
   useEffect(() => {
     claveVigente.current = claveInput;
     if (!claveInput) return;
     const clave = claveInput;
     const t = setTimeout(() => {
-      calcularPreview(JSON.parse(clave) as AjusteInput).then(
+      calcularPreview({ ...(JSON.parse(clave) as Omit<AjusteInput, 'motivo'>), motivo: MOTIVO_PREVIEW }).then(
         (data) => {
           // Respuestas de requests anteriores se descartan: solo cuenta la del último input.
           if (claveVigente.current === clave) setResultado({ clave, ok: true, data });
@@ -248,18 +257,25 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
 
   const previewVigente = estadoPreview.tipo === 'ok' ? estadoPreview.preview : null;
   const puedeConfirmar = !!previewVigente && !!input && !aplicar.isPending;
+  const confirmando = !!previewVigente && claveConfirmando !== null && claveConfirmando === claveInput;
+  const motivoActual = (valores.motivo ?? '').trim();
 
-  async function confirmar() {
-    if (!input || !previewVigente) return;
+  async function confirmar(motivo: string) {
+    // ConfirmRow no tiene estado deshabilitado y handleSubmit valida de forma asíncrona: el ref frena el doble clic antes de que isPending cambie.
+    if (!input || !previewVigente || enviando.current) return;
+    enviando.current = true;
     try {
       const res = await aplicar.mutateAsync({
         ...input,
+        motivo,
         ...(previewVigente.excedenteEstimado ? { destinoExcedente: destino } : {}),
       });
       notificarResultado(res);
       router.push(`/cotizaciones/${cotizacion.id}`);
     } catch {
-      // El hook ya muestra el toast de error; el diálogo queda abierto para reintentar.
+      // El hook ya muestra el toast de error; la fila de confirmación queda visible para reintentar.
+    } finally {
+      enviando.current = false;
     }
   }
 
@@ -267,7 +283,7 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
 
   return (
     <form
-      onSubmit={handleSubmit(() => { if (puedeConfirmar) setConfirmando(true); })}
+      onSubmit={handleSubmit(() => { if (puedeConfirmar) setClaveConfirmando(claveInput); })}
       className="grid grid-cols-1 lg:grid-cols-3 gap-4"
     >
       <div className="lg:col-span-2">
@@ -411,15 +427,39 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
         </button>
       </div>
 
-      {confirmando && previewVigente && input && (
-        <ConfirmarAjusteDialog
-          preview={previewVigente}
-          motivo={input.motivo}
-          destino={previewVigente.excedenteEstimado ? destino : null}
-          aplicando={aplicar.isPending}
-          onCancel={() => setConfirmando(false)}
-          onConfirm={() => { void confirmar(); }}
-        />
+      {confirmando && previewVigente && (
+        <div className="lg:col-span-3">
+          {aplicar.isPending ? (
+            <div className="flex items-center gap-3 p-4 rounded-lg border border-bd-strong bg-bg-sunken mb-4 text-sm text-tx">
+              <Spinner /> Aplicando ajuste…
+            </div>
+          ) : (
+            <ConfirmRow
+              variant="primary"
+              confirmLabel="Aplicar ajuste"
+              onCancel={() => setClaveConfirmando(null)}
+              onConfirm={() => { void handleSubmit((data) => confirmar(data.motivo.trim()))(); }}
+              message={
+                <span className="block space-y-1">
+                  <span className="block">
+                    Total <span className="font-mono">{formatCurrency(previewVigente.totalAnterior)}</span> →{' '}
+                    <span className="font-mono font-semibold">{formatCurrency(previewVigente.totalNuevo)}</span>{' '}
+                    (<span className="font-mono text-ok">−{formatCurrency(previewVigente.diferencia)}</span>)
+                  </span>
+                  {previewVigente.excedenteEstimado && (
+                    <span className="block">
+                      Excedente <span className="font-mono">{formatCurrency(previewVigente.excedenteEstimado)}</span>:{' '}
+                      {LABEL_DESTINO[destino]}
+                    </span>
+                  )}
+                  <span className="block">{textoRuta(previewVigente)}</span>
+                  <span className="block text-tx-2">Motivo: {motivoActual}</span>
+                  <span className="block text-xs text-tx-3">Esta acción no se puede deshacer.</span>
+                </span>
+              }
+            />
+          )}
+        </div>
       )}
     </form>
   );
