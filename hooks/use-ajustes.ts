@@ -44,9 +44,7 @@ export function usePreviewAjuste(cotizacionId: string) {
           if (!r.data.success) throw new Error(r.data.error.message);
           return r.data.data;
         }),
-    onError: (err) => {
-      toast.error(extractErrorMessage(err, 'No se pudo calcular la vista previa del ajuste.'));
-    },
+    // Sin toast de error: los 422 (p. ej. AJUSTE_NO_REDUCE) son esperables mientras se edita y la página los muestra inline.
   });
 }
 
@@ -72,7 +70,7 @@ export function useAplicarAjuste(cotizacionId: string) {
       qc.invalidateQueries({ queryKey: ['notas-credito'] });
       qc.invalidateQueries({ queryKey: ['saldo-favor'] });
       qc.invalidateQueries({ queryKey: ['devoluciones'] });
-      toast.success('Ajuste de renta aplicado.');
+      // Sin toast de éxito: el resultado fiscal varía por ruta y la página muestra el mensaje específico.
     },
     onError: (err) => {
       toast.error(extractErrorMessage(err, 'No se pudo aplicar el ajuste de renta.'));
