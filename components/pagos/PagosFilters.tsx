@@ -3,17 +3,13 @@
 import { FilterBar } from '@/components/ui/FilterBar';
 import { Icon } from '@/components/ui/Icon';
 import { useClientes } from '@/hooks/use-clientes';
+import { METODO_PAGO_LABEL } from '@/lib/metodos-pago';
 import { fechaSVToIso, nombreCliente } from '@/lib/utils';
 import type { FiltrosPagos, MetodoPago } from '@/types/api';
 
 // ANTICIPO aparece como chip filtrable (no creable). Permite auditar los
 // depósitos generados internamente al aprobar cotizaciones.
 const METODOS: MetodoPago[] = ['EFECTIVO', 'TRANSFERENCIA', 'CHEQUE', 'TARJETA', 'OTRO', 'ANTICIPO', 'SALDO_A_FAVOR'];
-
-function metodoLabel(m: MetodoPago): string {
-  if (m === 'SALDO_A_FAVOR') return 'Saldo a favor';
-  return m[0] + m.slice(1).toLowerCase();
-}
 
 type Props = {
   value: FiltrosPagos;
@@ -28,7 +24,7 @@ export function PagosFilters({ value, onChange }: Props) {
   const clientes = clientesData?.data ?? [];
 
   const chips = METODOS.map((m) => ({
-    label: metodoLabel(m),
+    label: METODO_PAGO_LABEL[m],
     active: value.metodoPago === m,
     onToggle: () => onChange({ ...value, metodoPago: value.metodoPago === m ? undefined : m, page: 1 }),
   }));

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { METODO_PAGO_LABEL } from '@/lib/metodos-pago';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Spinner } from '@/components/ui/Spinner';
@@ -79,7 +80,7 @@ export function PagosCard({ factura, isOperador, isAdminOGerente }: Props) {
               <tr key={p.id} className="border-t border-bd">
                 <td className="px-4 py-2 font-mono text-xs text-tx-2 tabular-nums">{index + 1}</td>
                 <td className="px-4 py-2 font-mono text-xs">{formatDate(p.fecha)}</td>
-                <td className="px-4 py-2"><Badge status={p.metodoPago} /></td>
+                <td className="px-4 py-2"><Badge status={METODO_PAGO_LABEL[p.metodoPago]} /></td>
                 <td className="px-4 py-2 text-xs text-tx-3 font-mono">{p.referencia ?? '—'}</td>
                 <td className="px-4 py-2 text-right tabular-nums font-medium">{formatCurrency(p.monto)}</td>
                 <td className="px-4 py-2 text-right whitespace-nowrap">

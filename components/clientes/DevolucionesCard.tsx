@@ -9,22 +9,11 @@ import { Badge } from '@/components/ui/Badge';
 import { Spinner } from '@/components/ui/Spinner';
 import { useDevoluciones, useRealizarDevolucion } from '@/hooks/use-excedentes';
 import { useAuthStore } from '@/stores/auth.store';
+import { METODO_PAGO_LABEL } from '@/lib/metodos-pago';
 import { formatCurrency, formatDate, hoySV, fechaSVToIso } from '@/lib/utils';
 import type { DevolucionCliente } from '@/types/api';
 
-const METODOS = [
-  { value: 'EFECTIVO', label: 'Efectivo' },
-  { value: 'TRANSFERENCIA', label: 'Transferencia' },
-  { value: 'CHEQUE', label: 'Cheque' },
-  { value: 'TARJETA', label: 'Tarjeta' },
-  { value: 'OTRO', label: 'Otro' },
-] as const;
-
-const LABEL_METODO: Record<string, string> = {
-  ...Object.fromEntries(METODOS.map((m) => [m.value, m.label])),
-  ANTICIPO: 'Anticipo',
-  SALDO_A_FAVOR: 'Saldo a favor',
-};
+const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'CHEQUE', 'TARJETA', 'OTRO'] as const;
 
 const realizarSchema = z.object({
   metodoPago: z.enum(['EFECTIVO', 'TRANSFERENCIA', 'CHEQUE', 'TARJETA', 'OTRO'], {
@@ -70,7 +59,7 @@ function RealizarDevolucionForm({ devolucion, onClose }: { devolucion: Devolucio
         <div>
           <label className="block text-xs text-tx-3 mb-1">Método</label>
           <select {...register('metodoPago')} className={inputCls}>
-            {METODOS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            {METODOS.map((m) => <option key={m} value={m}>{METODO_PAGO_LABEL[m]}</option>)}
           </select>
           {errors.metodoPago && <p className="text-xs text-danger mt-1">{errors.metodoPago.message}</p>}
         </div>
@@ -138,7 +127,7 @@ export function DevolucionesCard({ clienteId }: { clienteId: string }) {
                 <Link href={`/facturas/${d.facturaId}`} className="text-xs text-accent hover:underline">Ver factura</Link>
                 {d.estado === 'REALIZADA' && (
                   <span className="text-xs text-tx-2">
-                    {d.metodoPago ? LABEL_METODO[d.metodoPago] : '—'}
+                    {d.metodoPago ? METODO_PAGO_LABEL[d.metodoPago] : '—'}
                     {d.fechaRealizada && <> · <span className="font-mono">{formatDate(d.fechaRealizada)}</span></>}
                     {d.referencia && <> · <span className="font-mono">{d.referencia}</span></>}
                   </span>
