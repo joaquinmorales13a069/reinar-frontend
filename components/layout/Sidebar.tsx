@@ -2,9 +2,9 @@
 
 import { useMemo } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Icon } from '@/components/ui/Icon';
+import { LogoEmpresa } from '@/components/ui/LogoEmpresa';
 import { NAV_GROUPS } from '@/lib/nav';
 import { filtrarNavGroups } from '@/lib/permisos-nav';
 import { useAuthStore } from '@/stores/auth.store';
@@ -32,14 +32,7 @@ export function Sidebar() {
           al logo horizontal y verticalmente. mx-auto duplica el centrado en el
           Image como salvaguarda por si Next renderiza con dimensiones fijas. */}
       <div className="flex items-center justify-center border-b border-white/5 min-h-20 xl:min-h-24 py-4 px-4">
-        <Image
-          src="/logo-reinar.png"
-          alt="Reinar"
-          width={180}
-          height={56}
-          className="h-12 xl:h-14 w-auto object-contain mx-auto"
-          priority
-        />
+        <LogoEmpresa className="h-12 xl:h-14 w-auto object-contain mx-auto" />
       </div>
 
       {/* Navegación — texto escala en xl+/2xl+ para verse mejor en monitores grandes. */}

@@ -2,13 +2,13 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { Icon } from '@/components/ui/Icon';
+import { LogoEmpresa } from '@/components/ui/LogoEmpresa';
 import { Spinner } from '@/components/ui/Spinner';
 import { useLoginMutation, useMfaMutation } from '@/hooks/use-auth';
 import { useAuthStore } from '@/stores/auth.store';
@@ -111,7 +111,7 @@ function LoginStep({ onMfaRequired }: Step1Props) {
     <form className="w-full max-w-sm mx-auto max-md:max-w-none max-md:mx-0 animate-auth-fade" onSubmit={handleSubmit(onSubmit)}>
       {/* Logo visible solo en móvil donde auth__left está oculto */}
       <div className="hidden max-md:block mb-5">
-        <Image src="/logo-reinar.png" alt="Reinar" width={120} height={30} priority />
+        <LogoEmpresa className="h-8 w-auto object-contain" />
       </div>
 
       <h2 className="text-title font-semibold mb-1.5 tracking-tight">Iniciar sesión</h2>
@@ -242,7 +242,7 @@ function MfaStep({ sessionToken, onBack }: Step2Props) {
     <div className="w-full max-w-sm mx-auto max-md:max-w-none max-md:mx-0 animate-auth-fade">
       {/* Logo visible solo en móvil */}
       <div className="hidden max-md:block mb-5">
-        <Image src="/logo-reinar.png" alt="Reinar" width={120} height={30} />
+        <LogoEmpresa className="h-8 w-auto object-contain" />
       </div>
 
       <div className="grid place-items-center mb-5">
@@ -321,14 +321,7 @@ export default function LoginPage() {
         />
 
         <div className="flex items-center gap-3 z-10 relative">
-          <Image
-            src="/logo-reinar.png"
-            alt="Reinar"
-            width={140}
-            height={36}
-            className="h-16 w-auto max-w-64 object-contain block mb-3"
-            priority
-          />
+          <LogoEmpresa className="h-16 w-auto max-w-64 object-contain block mb-3" />
         </div>
 
         <div className="relative z-10">

@@ -7,6 +7,7 @@ import { FormSection } from '@/components/ui/FormSection';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
+import { ConsecutivoInicialField } from '@/components/ajustes/ConsecutivoInicialField';
 import { useAuthStore } from '@/stores/auth.store';
 import { esAdmin } from '@/lib/ajustes';
 import { hoySV } from '@/lib/utils';
@@ -230,6 +231,19 @@ export function TabEmpresa() {
           <PrefijoField name="prefijoCotizacion" label="Cotizaciones" register={register} errors={errors} puedeEditar={puedeEditar} valor={prefijoCot} sufijoFecha={sufijoFecha} />
           <PrefijoField name="prefijoFactura"    label="Facturas"     register={register} errors={errors} puedeEditar={puedeEditar} valor={prefijoFac} sufijoFecha={sufijoFecha} />
           <PrefijoField name="prefijoActa"       label="Actas"        register={register} errors={errors} puedeEditar={puedeEditar} valor={prefijoAct} sufijoFecha={sufijoFecha} />
+        </div>
+        <div className="mt-5 pt-4 border-t border-bd">
+          <p className="text-sm font-medium text-tx">Consecutivo inicial</p>
+          <p className={`${hintCls} mb-3`}>
+            Número con el que arranca el mes en curso, para continuar la numeración de un sistema anterior.
+            Se fija una sola vez y solo si aún no hay documentos de ese tipo; los meses siguientes inician en 00001.
+          </p>
+          {/* Se guarda aparte del botón "Guardar cambios": es una acción irreversible con su propia confirmación. */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <ConsecutivoInicialField tipo="cotizacion" label="Cotizaciones" estado={data?.consecutivos?.cotizacion} prefijo={data?.prefijoCotizacion ?? 'COT'} sufijoFecha={sufijoFecha} puedeEditar={puedeEditar} />
+            <ConsecutivoInicialField tipo="factura"    label="Facturas"     estado={data?.consecutivos?.factura}    prefijo={data?.prefijoFactura ?? 'FAC'}    sufijoFecha={sufijoFecha} puedeEditar={puedeEditar} />
+            <ConsecutivoInicialField tipo="acta"       label="Actas"        estado={data?.consecutivos?.acta}       prefijo={data?.prefijoActa ?? 'AE'}        sufijoFecha={sufijoFecha} puedeEditar={puedeEditar} />
+          </div>
         </div>
       </FormSection>
 
