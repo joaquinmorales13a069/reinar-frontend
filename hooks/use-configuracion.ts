@@ -6,7 +6,9 @@ import api from '@/lib/api';
 import type {
   ApiResponse,
   ConfiguracionEmpresa,
+  ConfiguracionPublica,
   ConfiguracionReportes,
+  TipoConsecutivo,
   ActualizarConfiguracionDto,
   ActualizarConfigReportesDto,
 } from '@/types/api';
@@ -39,10 +41,43 @@ export function useActualizarConfiguracion() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['configuracion'] });
+      // El logo del sidebar/login sale de la config pública; si cambió logoUrl debe refrescarse.
+      qc.invalidateQueries({ queryKey: ['configuracion-publica'] });
       toast.success('Configuración guardada.');
     },
     onError: (err) => {
       toast.error(extractErrorMessage(err, 'No se pudo guardar la configuración.'));
+    },
+  });
+}
+
+// Sin sesión: lo usan el login y el sidebar para mostrar el logo del object storage.
+export function useConfiguracionPublica() {
+  return useQuery({
+    queryKey: ['configuracion-publica'],
+    queryFn: () =>
+      api.get<ApiResponse<ConfiguracionPublica>>('/configuracion/publica').then((r) => {
+        if (!r.data.success) throw new Error(r.data.error.message);
+        return r.data.data;
+      }),
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+export function useFijarConsecutivoInicial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { tipo: TipoConsecutivo; inicial: number }) =>
+      api.post<ApiResponse<ConfiguracionEmpresa>>('/configuracion/consecutivo-inicial', data).then((r) => {
+        if (!r.data.success) throw new Error(r.data.error.message);
+        return r.data.data;
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['configuracion'] });
+      toast.success('Consecutivo inicial fijado.');
+    },
+    onError: (err) => {
+      toast.error(extractErrorMessage(err, 'No se pudo fijar el consecutivo inicial.'));
     },
   });
 }

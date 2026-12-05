@@ -1,13 +1,13 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Icon } from '@/components/ui/Icon';
+import { LogoEmpresa } from '@/components/ui/LogoEmpresa';
 import { Spinner } from '@/components/ui/Spinner';
 import { useValidarTokenSetup, useEstablecerPassword } from '@/hooks/use-setup-password';
 
@@ -76,7 +76,7 @@ function Contenido() {
     <div className="min-h-screen flex items-center justify-center bg-bg px-4">
       <div className="w-full max-w-sm">
         <div className="flex justify-center mb-6">
-          <Image src="/logo-reinar.png" alt="Reinar" width={140} height={40} priority />
+          <LogoEmpresa className="h-10 w-auto object-contain" />
         </div>
 
         <div className="bg-surface border border-bd rounded-lg p-6">

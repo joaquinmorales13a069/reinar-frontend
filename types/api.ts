@@ -1828,7 +1828,21 @@ export type ConfiguracionEmpresa = {
   // ahorran reingresar el mismo recinto/régimen en cada factura de exportación.
   recintoFiscalDefault?: string | null;
   regimenExportacionDefault?: string | null;
+  consecutivos: Record<TipoConsecutivo, EstadoConsecutivo>;
   updatedAt: string;
+};
+
+export type TipoConsecutivo = 'cotizacion' | 'factura' | 'acta';
+
+// bloqueado = ya se fijó o ya hay documentos emitidos de ese tipo (el backend lo decide).
+export type EstadoConsecutivo = {
+  inicial: number | null;
+  bloqueado: boolean;
+};
+
+export type ConfiguracionPublica = {
+  nombreEmpresa: string | null;
+  logoUrl: string | null;
 };
 
 // DTO de actualización: todos los campos son opcionales excepto nombreEmpresa.
