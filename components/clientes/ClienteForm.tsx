@@ -66,6 +66,9 @@ const schema = z.object({
   } else if (d.tipo === 'PARTICULAR') {
     if (!d.nombre?.trim())
       ctx.addIssue({ code: 'custom', path: ['nombre'], message: 'El nombre es obligatorio.' });
+    // FacturaLlama rechaza el DTE si viaja NRC sin actividad económica.
+    if (d.ncr?.trim() && !d.actividadEconomica)
+      ctx.addIssue({ code: 'custom', path: ['actividadEconomica'], message: 'Con NCR, la actividad económica es obligatoria.' });
   } else {
     // INTERNACIONAL: todos los datos del recipient FEX son obligatorios al crear.
     if (!d.tipoPersona)
@@ -154,6 +157,7 @@ export function ClienteForm({ id }: { id?: string }) {
   const manejaQuedan = watch('manejaQuedan');
   const diasSeleccionados = watch('diasRecepcionQuedan');
   const tipoPersona = watch('tipoPersona');
+  const ncr = watch('ncr');
 
   function toggleDia(dia: DiaSemana) {
     const actual = diasSeleccionados ?? [];
@@ -210,7 +214,11 @@ export function ClienteForm({ id }: { id?: string }) {
     if (!details.length) toast.error(e?.message ?? 'Ocurrió un error inesperado.');
   }
 
-  async function onSubmit(data: FormData) {
+  async function onSubmit(formData: FormData) {
+    // Un particular sin NCR no lleva actividad económica: el campo se oculta y no debe guardarse un valor huérfano.
+    const data = formData.tipo === 'PARTICULAR' && !formData.ncr?.trim()
+      ? { ...formData, actividadEconomica: '' }
+      : formData;
     if (isNew) {
       crear.mutate(data as any, {
         onSuccess: () => { toast.success('Cliente creado correctamente.'); router.push('/clientes'); },
@@ -444,10 +452,29 @@ export function ClienteForm({ id }: { id?: string }) {
                     placeholder="9166-9 o 183456-7"
                   />
                   <p className="text-xs text-tx-3 mt-0.5">
-                    El NCR solo se incluye en CCF o en FC cuando el documento es NIT.
+                    El NCR solo se incluye en CCF o en FC cuando el documento es NIT. Requiere actividad económica.
                   </p>
                   {errors.ncr && <p className="text-xs text-danger mt-0.5">{errors.ncr.message}</p>}
                 </div>
+                {ncr?.trim() && (
+                  <div className="flex flex-col gap-1 sm:col-span-2">
+                    <label className="text-xs font-medium text-tx-2">Actividad económica (CAT-019) <span className="text-danger">*</span></label>
+                    <Controller
+                      control={control}
+                      name="actividadEconomica"
+                      render={({ field }) => (
+                        <ActividadEconomicaSelect
+                          value={field.value ?? ''}
+                          hasError={!!errors.actividadEconomica}
+                          onChange={(act) => field.onChange(act?.codigo ?? '')}
+                        />
+                      )}
+                    />
+                    {errors.actividadEconomica
+                      ? <p className="text-xs text-danger mt-0.5">{errors.actividadEconomica.message}</p>
+                      : <p className="text-xs text-tx-3 mt-0.5">Buscá por código o descripción.</p>}
+                  </div>
+                )}
               </>
             ) : (
               <>

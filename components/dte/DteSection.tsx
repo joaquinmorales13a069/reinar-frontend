@@ -19,7 +19,7 @@ type DocBase = Pick<
 type Props = {
   doc: DocBase;
   kind: 'factura' | 'nota';
-  cliente?: Pick<Cliente, 'id' | 'ncr' | 'tipoDocumento' | 'numeroDocumento' | 'actividadEconomica' | 'departamento' | 'municipio' | 'complemento'>;
+  cliente?: Pick<Cliente, 'id' | 'ncr' | 'tipoDocumento' | 'numeroDocumento' | 'actividadEconomica' | 'email' | 'departamento' | 'municipio' | 'complemento'>;
   isAdmin?: boolean;
   isOperador?: boolean;
   emitirError?: string | null;
@@ -71,6 +71,8 @@ function motivoBloqueo(tipo: TipoDTEEmitible, c: Props['cliente']): string | nul
   if (tipo === 'CCF') {
     if (!c.ncr) return 'Requiere NCR en el cliente';
     if (!c.actividadEconomica) return 'Requiere actividad económica en el cliente';
+    if (!c.email) return 'Requiere correo electrónico en el cliente';
+    if ((c.tipoDocumento !== 'DUI' && c.tipoDocumento !== 'NIT') || !c.numeroDocumento) return 'Requiere DUI o NIT en el cliente';
     return null;
   }
   return null;
