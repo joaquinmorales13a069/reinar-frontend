@@ -69,6 +69,7 @@ export const configuracionEmpresaSchema = z.object({
   emailCotizaciones: z.string().email('Email inválido').optional().or(z.literal('')),
   logoUrl: z.string().url('URL inválida').optional().or(z.literal('')),
   sitioWeb: z.string().url('URL inválida').optional().or(z.literal('')),
+  chequesANombreDe: optionalTrimmedString(150),
   prefijoCotizacion: z.string().regex(prefijoRegex, 'Prefijo: 2-5 caracteres alfanuméricos en mayúsculas').optional().or(z.literal('')),
   prefijoFactura: z.string().regex(prefijoRegex, 'Prefijo: 2-5 caracteres alfanuméricos en mayúsculas').optional().or(z.literal('')),
   prefijoActa: z.string().regex(prefijoRegex, 'Prefijo: 2-5 caracteres alfanuméricos en mayúsculas').optional().or(z.literal('')),

@@ -17,6 +17,10 @@ function nombreCliente(c: CotizacionListItem['cliente']): string {
   return c.razonSocial ?? ([c.nombre, c.apellido].filter(Boolean).join(' ') || '—');
 }
 
+// El backend ya entrega cada grupo contiguo (original primero, variantes por letra); aquí solo se marca la jerarquía.
+const SUFIJO_VARIANTE = /-[B-Z]$/;
+const numeroBase = (numero: string) => numero.replace(SUFIJO_VARIANTE, '');
+
 type Props = {
   data: CotizacionListItem[];
   loading: boolean;
@@ -28,6 +32,15 @@ type Props = {
 
 export function CotizacionesTabla({ data, loading, page, pageSize, total, onPage }: Props) {
   const router = useRouter();
+
+  // Hija = fila cuyo número base coincide con el de la fila anterior; si el filtro dejó fuera a la
+  // original, la primera variante del grupo hace de cabecera.
+  let grupo = -1;
+  const filas = data.map((c, i) => {
+    const esHija = i > 0 && numeroBase(data[i - 1].numeroCotizacion) === numeroBase(c.numeroCotizacion);
+    if (!esHija) grupo++;
+    return { c, grupo, esHija };
+  });
 
   if (loading) {
     return (
@@ -64,15 +77,22 @@ export function CotizacionesTabla({ data, loading, page, pageSize, total, onPage
           </tr>
         </thead>
         <tbody>
-          {data.map((c, i) => (
+          {filas.map(({ c, grupo, esHija }) => (
             <tr
               key={c.id}
-              className="border-t border-bd hover:bg-bg-sunken cursor-pointer transition-colors"
+              className={`border-t border-bd hover:bg-bg-sunken cursor-pointer transition-colors ${esHija ? 'bg-bg-sunken/40' : ''}`}
               onClick={() => router.push(`/cotizaciones/${c.id}`)}
             >
-              {/* Consecutivo absoluto sobre la paginacion: fila 21 = #21, no #1 de pag 2. */}
-              <td className="px-4 py-2.5 text-right tabular-nums text-tx-3">{(page - 1) * pageSize + i + 1}</td>
-              <td className="px-4 py-2.5 font-mono font-medium text-tx">{c.numeroCotizacion}</td>
+              {/* Consecutivo absoluto por grupo sobre la paginación: el grupo 21 = #21, no #1 de pág 2. */}
+              <td className="px-4 py-2.5 text-right tabular-nums text-tx-3">{esHija ? '' : (page - 1) * pageSize + grupo + 1}</td>
+              <td className="px-4 py-2.5 font-mono font-medium text-tx">
+                {esHija ? (
+                  <span className="inline-flex items-center gap-1.5 pl-4 text-tx-2">
+                    <Icon name="cornerDownRight" size={13} className="text-tx-3" />
+                    {c.numeroCotizacion}
+                  </span>
+                ) : c.numeroCotizacion}
+              </td>
               <td className="px-4 py-2.5 text-tx">{nombreCliente(c.cliente)}</td>
               <td className="px-4 py-2.5">
                 <CotizacionStatusBadge estado={c.estado} />

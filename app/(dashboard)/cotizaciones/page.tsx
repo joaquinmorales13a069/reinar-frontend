@@ -23,6 +23,8 @@ export default function CotizacionesPage() {
     limit: 20,
     search: search || undefined,
     estado: estado ?? undefined,
+    // La tabla muestra variantes debajo de su original: el backend pagina por grupo para no partirlos.
+    agrupar: true,
   });
 
   const chips = (['BORRADOR', 'ENVIADA', 'APROBADA', 'RECHAZADA', 'DESCARTADA'] as const).map((e) => ({
@@ -31,8 +33,10 @@ export default function CotizacionesPage() {
     onToggle: () => setEstado(estado === e ? null : e),
   }));
 
+  // Con agrupar, meta.total cuenta grupos (para paginar); el subtítulo muestra las cotizaciones reales.
   const total = data?.meta.total ?? 0;
-  const subtitle = `${total} ${total === 1 ? 'cotización' : 'cotizaciones'}`;
+  const totalCotizaciones = data?.meta.totalCotizaciones ?? total;
+  const subtitle = `${totalCotizaciones} ${totalCotizaciones === 1 ? 'cotización' : 'cotizaciones'}`;
 
   const toggleCls = (active: boolean) =>
     `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm border transition-colors ${
