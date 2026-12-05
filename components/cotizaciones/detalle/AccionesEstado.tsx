@@ -13,7 +13,7 @@ import {
   useCrearVariante,
   useEliminarCotizacion,
 } from '@/hooks/use-cotizaciones';
-import { letraOpcion } from '@/lib/utils';
+import { formatDate, hoySV, isoToFechaSV, letraOpcion } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import type { Cotizacion } from '@/types/api';
 
@@ -32,6 +32,12 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
   const puedeAjustar = !!user && ROLES_AJUSTE.includes(user.rol);
   // El backend revalida; esto solo evita el round-trip con un hint claro.
   const varianteAprobada = (cotizacion.variantes ?? []).some((v) => v.estado === 'APROBADA');
+  // Mismo criterio que el backend: vigente durante todo el día de vencimiento (hora SV).
+  const vencida =
+    cotizacion.estado === 'ENVIADA' &&
+    !!cotizacion.fechaVencimiento &&
+    isoToFechaSV(cotizacion.fechaVencimiento) < hoySV();
+  const puedeAprobarVencida = !!user && (user.rol === 'ADMIN' || user.rol === 'GERENTE');
 
   async function nuevaVariante() {
     try {
@@ -48,7 +54,11 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
   async function aplicar(estado: 'ENVIADA' | 'APROBADA' | 'RECHAZADA') {
     setConflicto(null);
     try {
-      await cambiar.mutateAsync({ id: cotizacion.id, estado });
+      await cambiar.mutateAsync({
+        id: cotizacion.id,
+        estado,
+        confirmarVencida: estado === 'APROBADA' && vencida && puedeAprobarVencida,
+      });
       setConfirm(null);
     } catch (err) {
       // El toast lo maneja el hook. Para conflictos de disponibilidad al aprobar
@@ -107,7 +117,21 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
         <button type="button" className={`${btnBase} border border-bd text-danger hover:bg-danger-soft`} onClick={() => setConfirm('rechazar')}>
           <Icon name="x" size={14} /> Rechazar
         </button>
-        <button type="button" className={`${btnBase} bg-accent text-navy hover:bg-accent-dim`} onClick={() => setConfirm('aprobar')}>
+        {vencida && (
+          <span
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-warn-soft text-warn"
+            title={`Venció el ${formatDate(cotizacion.fechaVencimiento)}`}
+          >
+            <Icon name="alertTriangle" size={13} /> Vencida
+          </span>
+        )}
+        <button
+          type="button"
+          disabled={vencida && !puedeAprobarVencida}
+          title={vencida && !puedeAprobarVencida ? 'Cotización vencida: solo un ADMIN o GERENTE puede aprobarla' : undefined}
+          className={`${btnBase} bg-accent text-navy hover:bg-accent-dim disabled:opacity-50 disabled:cursor-not-allowed`}
+          onClick={() => setConfirm('aprobar')}
+        >
           <Icon name="check" size={14} /> Aprobar
         </button>
       </>
@@ -212,8 +236,12 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
           )}
           {confirm === 'aprobar' && (
             <ConfirmRow
-              message="Aprobar la cotización? Se rentean los equipos disponibles."
-              confirmLabel="Aprobar"
+              message={
+                vencida
+                  ? `Esta cotización venció el ${formatDate(cotizacion.fechaVencimiento)}. ¿Aprobarla de todos modos con los precios cotizados? Quedará registrado en auditoría.`
+                  : 'Aprobar la cotización? Se rentean los equipos disponibles.'
+              }
+              confirmLabel={vencida ? 'Aprobar vencida' : 'Aprobar'}
               variant="primary"
               onCancel={() => setConfirm(null)}
               onConfirm={() => aplicar('APROBADA')}

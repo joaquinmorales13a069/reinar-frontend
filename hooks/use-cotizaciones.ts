@@ -115,9 +115,9 @@ export function useActualizarCotizacion() {
 export function useCambiarEstadoCotizacion() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, estado }: { id: string; estado: EstadoCotizacion }) =>
+    mutationFn: ({ id, estado, confirmarVencida }: { id: string; estado: EstadoCotizacion; confirmarVencida?: boolean }) =>
       api
-        .patch<ApiResponse<unknown>>(`/cotizaciones/${id}/estado`, { estado })
+        .patch<ApiResponse<unknown>>(`/cotizaciones/${id}/estado`, { estado, ...(confirmarVencida ? { confirmarVencida } : {}) })
         .then((r) => {
           if (!r.data.success) throw new Error(r.data.error.message);
           return r.data.data;
