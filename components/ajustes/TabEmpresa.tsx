@@ -48,7 +48,7 @@ export function TabEmpresa() {
     defaultValues: {
       nombreEmpresa: '',
       nit: '', ncr: '', direccion: '', telefono: '', email: '',
-      telefonoCotizaciones: '', emailCotizaciones: '', logoUrl: '', sitioWeb: '',
+      telefonoCotizaciones: '', emailCotizaciones: '', logoUrl: '', sitioWeb: '', chequesANombreDe: '',
       prefijoCotizacion: '', prefijoFactura: '', prefijoActa: '',
       emailRemitente: '', nombreRemitente: '', emailCopiaInterna: '',
       porcentajeIvaDefault: undefined,
@@ -76,6 +76,7 @@ export function TabEmpresa() {
     emailCotizaciones: d!.emailCotizaciones ?? '',
     logoUrl: d!.logoUrl ?? '',
     sitioWeb: d!.sitioWeb ?? '',
+    chequesANombreDe: d!.chequesANombreDe ?? '',
     prefijoCotizacion: d!.prefijoCotizacion ?? '',
     prefijoFactura: d!.prefijoFactura ?? '',
     prefijoActa: d!.prefijoActa ?? '',
@@ -118,6 +119,8 @@ export function TabEmpresa() {
       emailCotizaciones: clean(v.emailCotizaciones),
       logoUrl: clean(v.logoUrl),
       sitioWeb: clean(v.sitioWeb),
+      // null (no undefined) para que vaciarlo se persista y el PDF vuelva a usar la razón social.
+      chequesANombreDe: clean(v.chequesANombreDe) ?? null,
       prefijoCotizacion: clean(v.prefijoCotizacion),
       prefijoFactura: clean(v.prefijoFactura),
       prefijoActa: clean(v.prefijoActa),
@@ -194,6 +197,10 @@ export function TabEmpresa() {
           </div>
           <Field name="telefonoCotizaciones" label="Teléfono de cotizaciones" mono register={register} errors={errors} puedeEditar={puedeEditar} />
           <Field name="emailCotizaciones" label="Email de cotizaciones" type="email" mono register={register} errors={errors} puedeEditar={puedeEditar} />
+          <div className="sm:col-span-2">
+            <Field name="chequesANombreDe" label="Cheques a nombre de" register={register} errors={errors} puedeEditar={puedeEditar} placeholder={data?.nombreEmpresa ?? 'REINAR S.A. de C.V.'} />
+            <p className={hintCls}>Se imprime en cotizaciones y facturas. Si queda vacío se usa la razón social.</p>
+          </div>
           <div className="sm:col-span-2">
             <Field name="logoUrl" label="URL del logo" mono register={register} errors={errors} puedeEditar={puedeEditar} placeholder="https://…/logo.png" />
             {logoUrlPreview && (

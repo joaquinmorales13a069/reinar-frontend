@@ -26,7 +26,8 @@ export type ApiResponse<T> =
 export type PaginatedResponse<T> = {
   success: true;
   data: T[];
-  meta: { page: number; limit: number; total: number };
+  // totalCotizaciones solo viene en /cotizaciones?agrupar=true, donde total cuenta grupos.
+  meta: { page: number; limit: number; total: number; totalCotizaciones?: number };
 };
 
 // Forma del usuario devuelta por login y renovación de token.
@@ -893,6 +894,7 @@ export type FiltrosCotizaciones = {
   proyectoId?: string;
   estado?: EstadoCotizacion;
   search?: string;
+  agrupar?: boolean;
 };
 
 // Discriminated union por `tipo` — espeja exactamente el schema de Zod del backend.
@@ -1815,6 +1817,7 @@ export type ConfiguracionEmpresa = {
   emailCotizaciones: string | null;
   logoUrl: string | null;
   sitioWeb: string | null;
+  chequesANombreDe: string | null;
   prefijoCotizacion: string;
   prefijoFactura: string;
   prefijoActa: string;
@@ -1858,6 +1861,7 @@ export type ActualizarConfiguracionDto = {
   emailCotizaciones?: string;
   logoUrl?: string;
   sitioWeb?: string;
+  chequesANombreDe?: string | null;
   prefijoCotizacion?: string;
   prefijoFactura?: string;
   prefijoActa?: string;
