@@ -12,7 +12,9 @@ import { AccionesEstado } from '@/components/cotizaciones/detalle/AccionesEstado
 import { VariantesCard } from '@/components/cotizaciones/detalle/VariantesCard';
 import { HistorialAjustesCard } from '@/components/ajustes/HistorialAjustesCard';
 import { DepositoPanel } from '@/components/cotizaciones/DepositoPanel';
+import { EquiposNoDisponiblesBanner } from '@/components/cotizaciones/EquiposNoDisponiblesBanner';
 import { useCotizacion } from '@/hooks/use-cotizaciones';
+import { useCotizacionesRealtime } from '@/hooks/use-cotizaciones-realtime';
 import { formatDate } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -21,6 +23,8 @@ export default function CotizacionDetallePage({ params }: { params: Promise<{ id
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const { data: cot, isLoading, error } = useCotizacion(id);
+  // Refresca el aviso de equipos no disponibles en cuanto un equipo cambia de estado.
+  useCotizacionesRealtime(id);
 
   if (isLoading) {
     return <div className="flex justify-center py-12"><Spinner /></div>;
@@ -66,6 +70,8 @@ export default function CotizacionDetallePage({ params }: { params: Promise<{ id
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
         <div className="lg:col-span-2 space-y-4">
+          <EquiposNoDisponiblesBanner cotizacion={cot} />
+
           <ItemsTabla cotizacion={cot} />
 
           <DepositoPanel

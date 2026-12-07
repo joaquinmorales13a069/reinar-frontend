@@ -7,6 +7,7 @@ import { FormSection } from '@/components/ui/FormSection';
 import { useCambiarEstadoCotizacion } from '@/hooks/use-cotizaciones';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import type { Cotizacion, PeriodoItem } from '@/types/api';
+import { EquiposNoDisponiblesBanner } from '../EquiposNoDisponiblesBanner';
 
 // Sufijo corto que acompana a la tarifa para hacer explicito que tipo de
 // renta es (ej "$50/sem"). Diaria/CUSTOM no necesita sufijo en este resumen
@@ -44,6 +45,8 @@ export function Step4Resumen({ cotizacion, onBack }: Props) {
 
   return (
     <div className="space-y-6">
+      <EquiposNoDisponiblesBanner cotizacion={cotizacion} />
+
       <FormSection title="Cliente y proyecto">
         <dl className="grid grid-cols-2 gap-y-2 text-sm">
           <dt className="text-tx-3">Cliente</dt><dd className="text-tx">{clienteNombre}</dd>

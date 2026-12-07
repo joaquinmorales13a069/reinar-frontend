@@ -7,6 +7,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { useEquipos } from '@/hooks/use-equipos';
 import { useAgregarItemCotizacion } from '@/hooks/use-cotizaciones';
 import { formatCurrency } from '@/lib/utils';
+import { ESTADO_LABELS } from '@/lib/equipos';
 import type { Equipo, PeriodoItem } from '@/types/api';
 import type { TabChildProps } from './index';
 
@@ -86,6 +87,15 @@ export function TabEquipo({ cotizacionId, onAdded }: TabChildProps) {
 
       {selected && (
         <div className="space-y-3 pt-3 border-t border-bd">
+          {selected.estado !== 'DISPONIBLE' && (
+            <div className="flex items-start gap-2 p-2.5 rounded-md border border-warn-soft bg-warn-soft text-warn text-xs">
+              <span className="mt-0.5 shrink-0"><Icon name="alertTriangle" size={14} /></span>
+              <span>
+                {selected.nombre} está en estado {ESTADO_LABELS[selected.estado]}. Podés cotizarlo, pero la
+                cotización no se podrá aprobar hasta que el equipo esté nuevamente disponible.
+              </span>
+            </div>
+          )}
           <p className="text-xs text-tx-3">
             Cada equipo se agrega como una unidad. Para mas de uno, agregue otro equipo como linea separada.
           </p>
