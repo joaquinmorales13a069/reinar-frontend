@@ -790,6 +790,8 @@ export type CotizacionItem = {
   piezaTipoId: string | null;
   // Renovación: ítem de la cotización anterior que este renueva. null = inventario nuevo.
   cotizacionItemOrigenId: string | null;
+  // Solo viene en GET /cotizaciones/:id; otras respuestas con items no lo incluyen.
+  equipo?: { id: string; codigo: string; nombre: string; estado: EstadoEquipo } | null;
 };
 
 // Forma reducida devuelta por GET /cotizaciones (lista).

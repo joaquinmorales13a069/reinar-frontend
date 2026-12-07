@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge';
 import { useEditarItemCotizacion, useEliminarItemCotizacion } from '@/hooks/use-cotizaciones';
 import { formatCurrency } from '@/lib/utils';
 import { AgregarItemModal } from './AgregarItemModal';
+import { EquiposNoDisponiblesBanner } from '../EquiposNoDisponiblesBanner';
 import type { Cotizacion, CotizacionItem, EditarItemDto, PeriodoItem, TipoItemCotizacion } from '@/types/api';
 
 // Mismo criterio que el backend: tarifa DIA/CUSTOM multiplica por dias;
@@ -269,6 +270,8 @@ export function Step2Items({ cotizacion, onBack, onNext }: Props) {
           <Icon name="plus" size={14} /> Agregar ítem
         </button>
       </div>
+
+      <EquiposNoDisponiblesBanner cotizacion={cotizacion} />
 
       {items.length === 0 ? (
         <EmptyState
