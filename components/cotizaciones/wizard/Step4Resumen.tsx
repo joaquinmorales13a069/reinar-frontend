@@ -6,19 +6,9 @@ import { Icon } from '@/components/ui/Icon';
 import { FormSection } from '@/components/ui/FormSection';
 import { useCambiarEstadoCotizacion } from '@/hooks/use-cotizaciones';
 import { formatCurrency, formatDate } from '@/lib/utils';
-import type { Cotizacion, PeriodoItem } from '@/types/api';
+import type { Cotizacion } from '@/types/api';
 import { EquiposNoDisponiblesBanner } from '../EquiposNoDisponiblesBanner';
 
-// Sufijo corto que acompana a la tarifa para hacer explicito que tipo de
-// renta es (ej "$50/sem"). Diaria/CUSTOM no necesita sufijo en este resumen
-// porque la columna "Cant." muestra "1 × N dias" cuando aplica.
-const PERIODO_SUFIJO: Record<PeriodoItem, string> = {
-  DIA: '/día',
-  SEMANA: '/sem',
-  QUINCENA: '/quinc',
-  MES: '/mes',
-  CUSTOM: '',
-};
 
 type Props = { cotizacion: Cotizacion; onBack: () => void };
 
@@ -55,6 +45,8 @@ export function Step4Resumen({ cotizacion, onBack }: Props) {
           <dd className="text-tx font-mono">{formatDate(cotizacion.fechaVencimiento)}</dd>
           <dt className="text-tx-3">Tipo DTE</dt>
           <dd className="text-tx">{cotizacion.tipoDocumentoFiscal ?? '—'}</dd>
+          <dt className="text-tx-3">Firma en PDF</dt>
+          <dd className="text-tx">{cotizacion.requiereFirma ? 'Sí' : 'No'}</dd>
         </dl>
       </FormSection>
 
@@ -67,14 +59,13 @@ export function Step4Resumen({ cotizacion, onBack }: Props) {
             <tr>
               <th className="text-left px-3 py-2 font-medium">Descripción</th>
               <th className="text-right px-3 py-2 font-medium w-28">Cant.</th>
-              <th className="text-right px-3 py-2 font-medium w-28">Tarifa</th>
+              <th className="text-right px-3 py-2 font-medium w-28">Precio por día</th>
               <th className="text-right px-3 py-2 font-medium w-28">Subtotal</th>
             </tr>
           </thead>
           <tbody>
             {cotizacion.items.map((it) => {
               const aplicaDias = it.tipo !== 'SERVICIO' && it.tipo !== 'CONSUMIBLE';
-              const sufijo = PERIODO_SUFIJO[it.periodo] ?? '';
               return (
               <tr key={it.id} className="border-t border-bd">
                 <td className="px-3 py-1.5">{it.descripcion}</td>
@@ -86,9 +77,7 @@ export function Step4Resumen({ cotizacion, onBack }: Props) {
                 </td>
                 <td className="px-3 py-1.5 text-right font-mono">
                   {formatCurrency(it.tarifaAplicada)}
-                  {sufijo && aplicaDias && (
-                    <span className="text-tx-3">{sufijo}</span>
-                  )}
+                  {aplicaDias && <span className="text-tx-3">/día</span>}
                 </td>
                 <td className="px-3 py-1.5 text-right font-mono font-medium">{formatCurrency(it.subtotal)}</td>
               </tr>

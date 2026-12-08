@@ -12,9 +12,9 @@ type Props = {
 
 export function PiezaTarifasCard({ tarifaDia, tarifaSemana, tarifaMes }: Props) {
   const filas: [string, string][] = [
-    ['Tarifa por día', tarifaDia],
-    ['Tarifa por semana', tarifaSemana],
-    ['Tarifa por mes', tarifaMes],
+    ['Precio diario — renta por día', tarifaDia],
+    ['Precio diario — renta semanal', tarifaSemana],
+    ['Precio diario — renta mensual', tarifaMes],
   ];
   return (
     <Card>

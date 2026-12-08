@@ -828,6 +828,7 @@ export type Cotizacion = {
   tipoDocumentoFiscal: TipoDocumentoFiscal | null;
   porcentajeIva: number;
   exentoIva: boolean;
+  requiereFirma: boolean;
   depositoPorcentaje: string | null;
   depositoMonto: string | null;
   subtotal: string;
@@ -881,6 +882,7 @@ export type CrearCotizacionDto = {
   notasInternas?: string;
   porcentajeIva?: number;
   exentoIva?: boolean;
+  requiereFirma?: boolean;
   fechaVencimiento?: string;
   // Mutuamente excluyentes — validado por Zod y por el backend.
   depositoPorcentaje?: number;

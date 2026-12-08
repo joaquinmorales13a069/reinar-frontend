@@ -11,8 +11,7 @@ import { ESTADO_LABELS } from '@/lib/equipos';
 import type { Equipo, PeriodoItem } from '@/types/api';
 import type { TabChildProps } from './index';
 
-// QUINCENA se omite porque la base de datos solo tiene tarifaDia/Semana/Mes;
-// el backend la calcularia como semana*2, que rara vez es la tarifa real.
+// QUINCENA se omite porque la base de datos solo tiene precios diarios de día/semana/mes.
 const PERIODOS: { value: Exclude<PeriodoItem, 'CUSTOM' | 'QUINCENA'>; label: string }[] = [
   { value: 'DIA',    label: 'Día' },
   { value: 'SEMANA', label: 'Semana' },
@@ -126,15 +125,13 @@ export function TabEquipo({ cotizacionId, onAdded }: TabChildProps) {
               <label className="block text-xs font-medium text-tx-2 mb-1">Subtotal</label>
               <div className="px-3 py-2 text-sm rounded-md border border-bd bg-bg-sunken text-tx font-mono font-semibold">
                 {(() => {
-                  // Solo la tarifa Día multiplica por dias; SEMANA y MES son
-                  // bloques planos — los dias se conservan como informacion
-                  // pero no multiplican el monto.
+                  // Las tarifas de cada tramo son precios diarios: siempre multiplican por días.
                   const tarifa = Number(
                     periodo === 'DIA' ? selected.tarifaDia :
                     periodo === 'SEMANA' ? selected.tarifaSemana :
                     selected.tarifaMes,
                   );
-                  const monto = periodo === 'DIA' ? tarifa * cantidadDias : tarifa;
+                  const monto = tarifa * cantidadDias;
                   return formatCurrency(monto.toFixed(2));
                 })()}
               </div>

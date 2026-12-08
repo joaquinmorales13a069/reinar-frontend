@@ -313,9 +313,9 @@ function CamposTarifas({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {(['tarifaDia', 'tarifaSemana', 'tarifaMes'] as const).map((key) => {
           const label =
-            key === 'tarifaDia' ? 'Tarifa por día *' :
-            key === 'tarifaSemana' ? 'Tarifa por semana *' :
-            'Tarifa por mes *';
+            key === 'tarifaDia' ? 'Precio diario — renta por día *' :
+            key === 'tarifaSemana' ? 'Precio diario — renta semanal *' :
+            'Precio diario — renta mensual *';
           return (
             <div key={key}>
               <label className={labelCls}>{label}</label>
@@ -332,6 +332,9 @@ function CamposTarifas({
           );
         })}
       </div>
+      <p className="text-xs text-tx-3 mt-3">
+        Cada tramo es un precio por día: la cotización lo multiplica por la cantidad y los días rentados.
+      </p>
     </FormSection>
   );
 }

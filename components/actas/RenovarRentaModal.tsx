@@ -11,15 +11,9 @@ import type { Acta } from '@/types/api';
 const TIPOS_RENTABLES = (it: Acta['items'][number]) =>
   !!it.equipo || !!it.herramientaUnidad || !!it.piezaTipo;
 
-// Duración en días de un ítem según su período de tarifa. Refleja
-// calcularSubtotal del backend: cantidadDias solo multiplica en DIA/CUSTOM;
-// SEMANA/QUINCENA/MES son bloques planos.
-const DIAS_POR_PERIODO: Record<string, number> = { SEMANA: 7, QUINCENA: 15, MES: 30 };
-
+// Toda tarifa es diaria, así que cantidadDias es la duración real de la renta en cualquier período.
 function duracionDias(it: Acta['items'][number]): number {
-  const ci = it.cotizacionItem;
-  if (!ci) return 30;
-  return DIAS_POR_PERIODO[ci.periodo] ?? ci.cantidadDias;
+  return it.cotizacionItem?.cantidadDias ?? 30;
 }
 
 // Un período de renta es una fecha CALENDARIO, no un instante — por eso toda

@@ -263,9 +263,9 @@ function EquipoDetalleClient({ id }: { id: string }) {
             <h3 className="font-semibold text-tx mb-3">Tarifas vigentes</h3>
             <div className="grid grid-cols-3 gap-3">
               {[
-                ['Por día', equipo.tarifaDia],
-                ['Por semana', equipo.tarifaSemana],
-                ['Por mes', equipo.tarifaMes],
+                ['Precio diario — renta por día', equipo.tarifaDia],
+                ['Precio diario — renta semanal', equipo.tarifaSemana],
+                ['Precio diario — renta mensual', equipo.tarifaMes],
               ].map(([label, val]) => (
                 <div key={label} className="rounded-md bg-bg-sunken p-3">
                   <div className="text-2xs uppercase tracking-wider text-tx-3 font-semibold">{label}</div>

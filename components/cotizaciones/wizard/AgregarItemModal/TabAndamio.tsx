@@ -173,12 +173,9 @@ export function TabAndamio({ cotizacionId, onAdded }: TabChildProps) {
                 <label className="block text-xs font-medium text-tx-2 mb-1">Subtotal</label>
                 <div className="px-3 py-2 text-sm rounded-md border border-bd bg-bg-sunken text-tx font-mono font-semibold">
                   {(() => {
-                    // DIA multiplica por dias; SEMANA/MES son bloques planos
-                    // que solo escalan con la cantidad de piezas.
+                    // Las tarifas de cada tramo son precios diarios: siempre multiplican por días.
                     const tarifa = Number(tarifaPieza(piezaSel, periodo));
-                    const monto = periodo === 'DIA'
-                      ? tarifa * cantidadUnidades * cantidadDias
-                      : tarifa * cantidadUnidades;
+                    const monto = tarifa * cantidadUnidades * cantidadDias;
                     return formatCurrency(monto.toFixed(2));
                   })()}
                 </div>

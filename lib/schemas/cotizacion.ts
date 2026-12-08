@@ -23,6 +23,7 @@ export const step3Schema = z
       .max(100)
       .default(13),
     exentoIva: z.boolean().default(false),
+    requiereFirma: z.boolean().default(false),
     depositoModo: z.enum(['NINGUNO', 'MONTO']).default('NINGUNO'),
     // Sin .positive() en la base: el monto solo importa en modo MONTO y se
     // exige en el superRefine. Así un residuo saneado (null) en modo NINGUNO
