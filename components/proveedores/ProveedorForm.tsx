@@ -372,7 +372,10 @@ export function ProveedorForm(props: Props) {
                 />
               )}
             />
-            {!sector && <p className="text-xs text-tx-3 mt-0.5">Buscá por código o descripción; el sector se completa solo.</p>}
+            <p className="text-xs text-tx-3 mt-0.5">
+              No aplica a sujetos excluidos (personas naturales no contribuyentes): dejala vacía.
+              {!sector && ' Buscá por código o descripción; el sector se completa solo.'}
+            </p>
           </div>
 
           <div>
