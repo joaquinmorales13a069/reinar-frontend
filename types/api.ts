@@ -555,6 +555,7 @@ export type ActualizarPiezaTipoDto = {
 };
 
 export type AjusteStockPiezaDto = {
+  bodegaId: string;
   delta: number;       // entero != 0; positivo = entrada, negativo = salida
   motivo: string;
 };

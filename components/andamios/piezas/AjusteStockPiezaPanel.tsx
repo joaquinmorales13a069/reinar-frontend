@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Icon } from '@/components/ui/Icon';
+import { BodegaSelect } from '@/components/ui/BodegaSelect';
 import { ajusteStockSchema, type AjusteStockInput } from '@/lib/schemas/andamios';
 import { useAjustarStockPieza } from '@/hooks/use-andamios';
 
@@ -37,15 +38,17 @@ export function AjusteStockPiezaPanel({ piezaId, stockActual, stockMinimo, onClo
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<AjusteStockInput>({
     resolver: zodResolver(ajusteStockSchema) as never,
-    defaultValues: { signo: 'entrada', cantidad: undefined as unknown as number, motivo: '' },
+    defaultValues: { bodegaId: '', signo: 'entrada', cantidad: undefined as unknown as number, motivo: '' },
   });
 
-  const cantidadActual = watch('cantidad');
+  // El input numérico entrega texto hasta que zod lo coerciona al enviar.
+  const cantidadActual = Number(watch('cantidad'));
   const stockEstimado =
-    typeof cantidadActual === 'number' && !Number.isNaN(cantidadActual)
+    !Number.isNaN(cantidadActual)
       ? signo === 'entrada'
         ? stockActual + cantidadActual
         : stockActual - cantidadActual
@@ -56,7 +59,7 @@ export function AjusteStockPiezaPanel({ piezaId, stockActual, stockMinimo, onClo
     try {
       await ajustar.mutateAsync({
         id: piezaId,
-        data: { delta, motivo: values.motivo.trim() },
+        data: { bodegaId: values.bodegaId, delta, motivo: values.motivo.trim() },
       });
       onClose();
     } catch {
@@ -79,6 +82,17 @@ export function AjusteStockPiezaPanel({ piezaId, stockActual, stockMinimo, onClo
         >
           <Icon name="x" size={14} />
         </button>
+      </div>
+
+      <div>
+        <label className={labelCls}>Bodega *</label>
+        <BodegaSelect
+          value={watch('bodegaId') ?? ''}
+          onChange={(id) => setValue('bodegaId', id, { shouldValidate: true })}
+          error={!!errors.bodegaId}
+        />
+        {errors.bodegaId && <p className={errorCls}>{errors.bodegaId.message}</p>}
+        <input type="hidden" {...register('bodegaId')} />
       </div>
 
       <div>

@@ -60,12 +60,13 @@ export function AjusteStockPanel({ consumibleId, stockActual, unidad, onClose }:
     defaultValues: { bodegaId: '', signo: 'entrada', cantidad: undefined as unknown as number, motivo: '' },
   });
 
-  const cantidadActual = watch('cantidad');
+  // El input numérico entrega texto hasta que zod lo coerciona al enviar.
+  const cantidadActual = Number(watch('cantidad'));
   // Stock estimado tras aplicar el ajuste; útil para que el usuario vea el efecto
   // antes de confirmar (especialmente para salidas que podrían dejarlo en negativo,
   // lo cual el backend rechazará).
   const stockEstimado =
-    typeof cantidadActual === 'number' && !Number.isNaN(cantidadActual)
+    !Number.isNaN(cantidadActual)
       ? signo === 'entrada'
         ? stockActual + cantidadActual
         : stockActual - cantidadActual
