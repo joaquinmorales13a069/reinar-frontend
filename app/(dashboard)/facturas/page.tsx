@@ -40,7 +40,7 @@ export default function FacturasPage() {
   });
 
   const total = data?.meta.total ?? 0;
-  const subtitle = `${total} ${total === 1 ? 'factura' : 'facturas'} · generadas automáticamente al aprobar cotizaciones`;
+  const subtitle = `${total} ${total === 1 ? 'factura' : 'facturas'} · se generan desde una cotización aprobada`;
 
   return (
     <div>

@@ -137,7 +137,7 @@ export function useCambiarEstadoCotizacion() {
         estado === 'ENVIADA'
           ? 'Cotización enviada.'
           : estado === 'APROBADA'
-            ? 'Cotización aprobada. Factura generada.'
+            ? 'Cotización aprobada. Ya puedes generar la factura.'
             : 'Cotización rechazada.';
       toast.success(msg);
     },
