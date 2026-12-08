@@ -28,8 +28,8 @@ export function RecepcionTablaListado({ recepciones }: { recepciones: RecepcionL
               <td className="px-3 py-2">
                 <Link href={`/recepciones/${r.id}`} className="font-mono font-medium text-tx hover:text-accent">{r.numeroActa}</Link>
               </td>
-              <td className="px-3 py-2 font-mono text-xs text-tx-2">{r.factura.numeroFactura}</td>
-              <td className="px-3 py-2 truncate max-w-xs">{nombreCliente(r.factura.cliente)}</td>
+              <td className="px-3 py-2 font-mono text-xs text-tx-2">{r.factura?.numeroFactura ?? 'Sin factura'}</td>
+              <td className="px-3 py-2 truncate max-w-xs">{nombreCliente(r.factura?.cliente ?? r.cotizacion.cliente)}</td>
               <td className="px-3 py-2 font-mono text-xs">{formatDate(r.fechaRecepcion)}</td>
               <td className="px-3 py-2 text-xs">{r._count.items}</td>
               <td className="px-3 py-2 text-xs">{r.usuarioRecepcion.nombre} {r.usuarioRecepcion.apellido}</td>

@@ -13,9 +13,8 @@ import { useActasRealtime } from '@/hooks/use-actas-realtime';
 import { formatDate, nombreCliente } from '@/lib/utils';
 import type { Recepcion } from '@/types/api';
 
-// Defensa contra backends viejos que aún no incluyen factura.cliente.
 function nombreClienteRecepcion(r: Recepcion): string {
-  const c = r.factura.cliente as Recepcion['factura']['cliente'] | undefined;
+  const c = r.factura?.cliente ?? r.cotizacion?.cliente;
   if (!c) return '—';
   return nombreCliente(c);
 }
@@ -34,7 +33,9 @@ export default function RecepcionDetallePage({ params }: { params: Promise<{ id:
       <PageHeader
         title={recepcion.numeroActa}
         backLabel="Recepciones"
-        subtitle={<>Recepción de <Link href={`/facturas/${recepcion.factura.id}`} className="font-mono text-accent hover:underline">{recepcion.factura.numeroFactura}</Link></>}
+        subtitle={recepcion.factura
+          ? <>Recepción de <Link href={`/facturas/${recepcion.factura.id}`} className="font-mono text-accent hover:underline">{recepcion.factura.numeroFactura}</Link></>
+          : <>Recepción de <Link href={`/cotizaciones/${recepcion.cotizacion.id}`} className="font-mono text-accent hover:underline">{recepcion.cotizacion.numeroCotizacion}</Link> (sin factura)</>}
         back
         actions={
           <button
