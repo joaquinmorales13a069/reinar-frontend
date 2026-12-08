@@ -10,13 +10,10 @@ import { AgregarItemModal } from './AgregarItemModal';
 import { EquiposNoDisponiblesBanner } from '../EquiposNoDisponiblesBanner';
 import type { Cotizacion, CotizacionItem, EditarItemDto, PeriodoItem, TipoItemCotizacion } from '@/types/api';
 
-// Mismo criterio que el backend: tarifa DIA/CUSTOM multiplica por dias;
-// SEMANA/QUINCENA/MES son bloques planos. Necesario para el preview local
-// mientras el operador tipea — el subtotal "real" lo confirma el backend
-// al hacer blur.
-function previewSubtotal(tarifa: number, unidades: number, dias: number, periodo: PeriodoItem): number {
-  const base = tarifa * unidades;
-  return periodo === 'DIA' || periodo === 'CUSTOM' ? base * dias : base;
+// Preview local mientras el operador tipea; el backend confirma el subtotal real.
+// Toda tarifa es diaria (el período solo elige el tramo), igual que calcularSubtotal del backend.
+function previewSubtotal(tarifa: number, unidades: number, dias: number): number {
+  return tarifa * unidades * dias;
 }
 
 const PERIODO_LABEL: Record<PeriodoItem, string> = {
@@ -126,7 +123,7 @@ function ItemRow({
   const tarifaN   = parseFloat(tarifa);
   const subtotalPreview =
     Number.isFinite(unidadesN) && Number.isFinite(diasN) && Number.isFinite(tarifaN)
-      ? previewSubtotal(tarifaN, Math.max(1, unidadesN), Math.max(1, diasN), it.periodo)
+      ? previewSubtotal(tarifaN, Math.max(1, unidadesN), Math.max(1, diasN))
       : Number(it.subtotal);
 
   return (
@@ -286,10 +283,10 @@ export function Step2Items({ cotizacion, onBack, onNext }: Props) {
               <tr>
                 <th className="text-left px-3 py-2 font-medium w-32">Tipo</th>
                 <th className="text-left px-3 py-2 font-medium">Descripción</th>
-                <th className="text-left px-3 py-2 font-medium w-32">Tarifa</th>
+                <th className="text-left px-3 py-2 font-medium w-32">Tramo</th>
                 <th className="text-right px-3 py-2 font-medium w-20">Cant.</th>
                 <th className="text-right px-3 py-2 font-medium w-20">Días</th>
-                <th className="text-right px-3 py-2 font-medium w-32">Tarifa</th>
+                <th className="text-right px-3 py-2 font-medium w-32">Precio por día</th>
                 <th className="text-right px-3 py-2 font-medium w-32">Subtotal</th>
                 <th className="w-10" />
               </tr>

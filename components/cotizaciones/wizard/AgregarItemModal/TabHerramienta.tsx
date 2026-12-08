@@ -136,16 +136,13 @@ export function TabHerramienta({ cotizacionId, onAdded }: TabChildProps) {
               <label className="block text-xs font-medium text-tx-2 mb-1">Subtotal</label>
               <div className="px-3 py-2 text-sm rounded-md border border-bd bg-bg-sunken text-tx font-mono font-semibold">
                 {(() => {
-                  // Solo DIA multiplica por dias; SEMANA/MES son tarifas planas
-                  // que solo dependen de la cantidad de unidades.
+                  // Las tarifas de cada tramo son precios diarios: siempre multiplican por días.
                   const tarifa = Number(
                     periodo === 'DIA' ? selected.tarifaDia :
                     periodo === 'SEMANA' ? selected.tarifaSemana :
                     selected.tarifaMes,
                   );
-                  const monto = periodo === 'DIA'
-                    ? tarifa * cantidadUnidades * cantidadDias
-                    : tarifa * cantidadUnidades;
+                  const monto = tarifa * cantidadUnidades * cantidadDias;
                   return formatCurrency(monto.toFixed(2));
                 })()}
               </div>

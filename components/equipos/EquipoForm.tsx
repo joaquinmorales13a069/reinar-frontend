@@ -30,9 +30,9 @@ const baseSchema = z.object({
   marca: z.string().optional(),
   modelo: z.string().optional(),
   anoFabricacion: z.coerce.number().int().min(1900).max(ANIO_ACTUAL_SV).optional().or(z.literal('')),
-  tarifaDia: z.coerce.number().positive('La tarifa por día debe ser positiva.'),
-  tarifaSemana: z.coerce.number().positive('La tarifa por semana debe ser positiva.'),
-  tarifaMes: z.coerce.number().positive('La tarifa por mes debe ser positiva.'),
+  tarifaDia: z.coerce.number().positive('El precio diario (renta por día) debe ser positivo.'),
+  tarifaSemana: z.coerce.number().positive('El precio diario (renta semanal) debe ser positivo.'),
+  tarifaMes: z.coerce.number().positive('El precio diario (renta mensual) debe ser positivo.'),
   notas: z.string().optional(),
   estado: z.enum(['DISPONIBLE', 'USO_INTERNO', 'INACTIVO']).optional(),
 });
@@ -388,7 +388,7 @@ export function EquipoForm(props: Props) {
       <FormSection title="Tarifas">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className={labelCls}>Tarifa por día (USD) *</label>
+            <label className={labelCls}>Precio diario — renta por día (USD) *</label>
             <input
               className={errors.tarifaDia ? inputErr : `${inputOk} font-mono`}
               type="number"
@@ -399,28 +399,31 @@ export function EquipoForm(props: Props) {
             {errors.tarifaDia && <p className={errorCls}>{errors.tarifaDia.message}</p>}
           </div>
           <div>
-            <label className={labelCls}>Tarifa por semana (USD) *</label>
+            <label className={labelCls}>Precio diario — renta semanal (USD) *</label>
             <input
               className={errors.tarifaSemana ? inputErr : `${inputOk} font-mono`}
               type="number"
               step="0.01"
-              placeholder="360.00"
+              placeholder="55.00"
               {...register('tarifaSemana')}
             />
             {errors.tarifaSemana && <p className={errorCls}>{errors.tarifaSemana.message}</p>}
           </div>
           <div>
-            <label className={labelCls}>Tarifa por mes (USD) *</label>
+            <label className={labelCls}>Precio diario — renta mensual (USD) *</label>
             <input
               className={errors.tarifaMes ? inputErr : `${inputOk} font-mono`}
               type="number"
               step="0.01"
-              placeholder="1280.00"
+              placeholder="45.00"
               {...register('tarifaMes')}
             />
             {errors.tarifaMes && <p className={errorCls}>{errors.tarifaMes.message}</p>}
           </div>
         </div>
+        <p className="text-xs text-tx-3 mt-3">
+          Cada tramo es un precio por día: la cotización lo multiplica por la cantidad y los días rentados.
+        </p>
       </FormSection>
 
       {isNew && (

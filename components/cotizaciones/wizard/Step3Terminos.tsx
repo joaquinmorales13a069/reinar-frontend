@@ -31,6 +31,7 @@ export function Step3Terminos({ cotizacion, onBack, onNext }: Props) {
     defaultValues: {
       porcentajeIva: cotizacion.porcentajeIva,
       exentoIva: cotizacion.exentoIva,
+      requiereFirma: cotizacion.requiereFirma ?? false,
       depositoModo: depositoModoInicial,
       depositoMonto: cotizacion.depositoMonto ? Number(cotizacion.depositoMonto) : null,
       notas: cotizacion.notas,
@@ -66,6 +67,7 @@ export function Step3Terminos({ cotizacion, onBack, onNext }: Props) {
       data: {
         porcentajeIva: values.porcentajeIva,
         exentoIva: values.exentoIva,
+        requiereFirma: values.requiereFirma,
         notas: values.notas || undefined,
         notasInternas: values.notasInternas || undefined,
         depositoMonto: values.depositoModo === 'MONTO' ? (values.depositoMonto ?? undefined) : undefined,
@@ -189,6 +191,20 @@ export function Step3Terminos({ cotizacion, onBack, onNext }: Props) {
             )}
           </div>
         )}
+      </FormSection>
+
+      <FormSection title="PDF de la cotización">
+        <label className="flex items-start gap-2.5 cursor-pointer md:max-w-md">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-bd accent-accent cursor-pointer"
+            {...register('requiereFirma')}
+          />
+          <span className="text-sm leading-tight">
+            <span className="font-medium text-tx">¿Requiere firma?</span>
+            <span className="block text-xs text-tx-3 mt-0.5">Agrega al PDF una página con los espacios de firma del cliente y de REINAR.</span>
+          </span>
+        </label>
       </FormSection>
 
       <FormSection title="Notas">
