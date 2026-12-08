@@ -1521,9 +1521,16 @@ export type RecepcionListItem = {
   horaRecepcion: string | null;
   observaciones: string | null;
   usuarioRecepcion: { id: string; nombre: string; apellido: string };
+  // null cuando la devolución se registró antes de facturar (Cotización → Acta → Recepción).
   factura: {
     id: string;
     numeroFactura: string;
+    clienteId: string;
+    cliente: { id: string; razonSocial: string | null; nombre: string | null; apellido: string | null };
+  } | null;
+  cotizacion: {
+    id: string;
+    numeroCotizacion: string;
     clienteId: string;
     cliente: { id: string; razonSocial: string | null; nombre: string | null; apellido: string | null };
   };
