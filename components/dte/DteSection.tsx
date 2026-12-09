@@ -8,13 +8,13 @@ import { EstadoDteBadge } from '@/components/facturas/EstadoDteBadge';
 import { TipoDteBadge } from '@/components/facturas/TipoDteBadge';
 import { DteDescargasMenu } from '@/components/dte/DteDescargasMenu';
 import type { DescargaDteItem } from '@/components/dte/DteDescargasMenu';
-import { formatDate } from '@/lib/utils';
+import { formatDate, formatDateTime } from '@/lib/utils';
 import type { Cliente, Factura, TipoDTE, TipoDTEEmitible } from '@/types/api';
 
 type DocBase = Pick<
   Factura,
   'id' | 'tipoDTE' | 'estadoDTE' | 'dteId' | 'dteControlNumber' | 'dteRespuestaMH'
-> & { fechaDTE?: string | null };
+> & { fechaDTE?: string | null; correoDte?: Factura['correoDte'] };
 
 type Props = {
   doc: DocBase;
@@ -328,6 +328,11 @@ export function DteSection(props: Props) {
             <Icon name="refresh" size={14} />
             <span>El documento está siendo procesado por el Ministerio de Hacienda.</span>
           </div>
+          {kind === 'factura' && (
+            <p className="mt-2 text-xs text-tx-3">
+              Cuando Hacienda lo apruebe, el sistema enviará automáticamente el DTE (PDF y JSON) al correo del cliente.
+            </p>
+          )}
           <div className="flex items-center gap-3 mt-3">
             {isAdmin && (
               <button
@@ -351,6 +356,7 @@ export function DteSection(props: Props) {
             <Icon name="check" size={14} />
             <span>Documento aprobado por el Ministerio de Hacienda.</span>
           </div>
+          {kind === 'factura' && <CorreoDteBanner correo={doc.correoDte} />}
           {doc.dteControlNumber && (
             <div className="my-3 p-3 bg-bg-sunken rounded-md">
               <div className="text-2xs uppercase tracking-wider text-tx-3 font-medium mb-1">N° de control DTE</div>
@@ -478,5 +484,32 @@ function EnviarPorCorreoForm({
         {isEnviando ? 'Enviando…' : 'Enviar'}
       </button>
     </form>
+  );
+}
+
+// El envío del DTE al cliente es automático al aprobarse; el banner deja claro si ya salió y a qué correo,
+// para que el operador no lo reenvíe a mano sin necesidad (o sepa que debe hacerlo si falló).
+function CorreoDteBanner({ correo }: { correo: Factura['correoDte'] }) {
+  if (!correo) return null;
+  if (correo.estado === 'ENVIADO') {
+    return (
+      <div className="mt-2 flex items-start gap-2 bg-info-soft text-info rounded-md px-3 py-2 text-sm">
+        <Icon name="send" size={14} />
+        <span>
+          El sistema ya envió el DTE (PDF y JSON) al correo del cliente{' '}
+          <strong className="font-semibold break-all">{correo.destinatario}</strong> el {formatDateTime(correo.createdAt)}.
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-2 flex items-start gap-2 bg-warn-soft text-warn rounded-md px-3 py-2 text-sm">
+      <Icon name="alertTriangle" size={14} />
+      <span>
+        No se pudo enviar el DTE al cliente
+        {correo.destinatario ? <> (<strong className="font-semibold break-all">{correo.destinatario}</strong>)</> : null}
+        {correo.error ? `: ${correo.error}` : ''}. Puedes enviarlo manualmente con el campo de correo de abajo.
+      </span>
+    </div>
   );
 }

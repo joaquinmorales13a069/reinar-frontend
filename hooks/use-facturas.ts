@@ -118,7 +118,15 @@ export function useEmitirDTE() {
         old ? { ...old, ...factura } : old,
       );
       qc.invalidateQueries({ queryKey: ['facturas'] });
-      toast.success('DTE enviado al Ministerio de Hacienda.');
+      // Al aprobarse, el backend ya envió el DTE al cliente: se le dice al operador a qué correo.
+      const correo = factura.correoDte;
+      if (factura.estadoDTE === 'APROBADO' && correo?.estado === 'ENVIADO') {
+        toast.success(`DTE aprobado y enviado al correo del cliente: ${correo.destinatario}`);
+      } else if (factura.estadoDTE === 'APROBADO' && correo?.estado === 'FALLIDO') {
+        toast.warning('DTE aprobado, pero no se pudo enviar al correo del cliente. Revisa el aviso en la sección DTE.');
+      } else {
+        toast.success('DTE enviado al Ministerio de Hacienda.');
+      }
     },
     onError: (err) => {
       // 400 = falta NCR/actividad/direccion del cliente — el componente que
