@@ -1133,7 +1133,16 @@ export type ActaResumen = {
 };
 
 // Forma completa devuelta por GET /facturas/:id.
+// Último intento de enviar el DTE oficial (PDF + JSON) al cliente; null si aún no se intentó.
+export type CorreoDte = {
+  estado: 'ENVIADO' | 'FALLIDO';
+  destinatario: string;
+  error: string | null;
+  createdAt: string;
+};
+
 export type Factura = {
+  correoDte?: CorreoDte | null;
   id: string;
   numeroFactura: string;
   cotizacionId: string;
