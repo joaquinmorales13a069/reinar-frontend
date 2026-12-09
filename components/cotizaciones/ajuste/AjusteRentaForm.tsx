@@ -191,20 +191,25 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
   // Guarda la clave de la preview confirmada: si el input cambia, el resumen deja de ser válido y se oculta.
   const [claveConfirmando, setClaveConfirmando] = useState<string | null>(null);
 
-  const originales = useMemo(
-    () => new Map(cotizacion.items.map((it) => [it.id, it])),
+  // Las piezas de un cuerpo van a $0 y no tienen precio propio: el ajuste se hace sobre el cuerpo.
+  const itemsAjustables = useMemo(
+    () => cotizacion.items.filter((it) => !it.cuerpoItemPadreId),
     [cotizacion.items],
   );
+  const originales = useMemo(
+    () => new Map(itemsAjustables.map((it) => [it.id, it])),
+    [itemsAjustables],
+  );
   const schema = useMemo(
-    () => crearAjusteSchema(new Map(cotizacion.items.map((it) => [it.id, it.cantidadUnidades]))),
-    [cotizacion.items],
+    () => crearAjusteSchema(new Map(itemsAjustables.map((it) => [it.id, it.cantidadUnidades]))),
+    [itemsAjustables],
   );
 
   const { register, handleSubmit, control, setValue, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     mode: 'onChange',
     defaultValues: {
-      items: cotizacion.items.map((it) => ({
+      items: itemsAjustables.map((it) => ({
         id: it.id,
         cantidadUnidades: it.cantidadUnidades,
         cantidadDias: it.cantidadDias,
@@ -305,7 +310,7 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
                 </tr>
               </thead>
               <tbody>
-                {cotizacion.items.map((orig, i) => {
+                {itemsAjustables.map((orig, i) => {
                   const errIt = errors.items?.[i];
                   const periodo = valores.items?.[i]?.periodo ?? orig.periodo;
                   // Mismas reglas que el backend: EQUIPO siempre 1 unidad; SERVICIO y CONSUMIBLE no se rentan por días.

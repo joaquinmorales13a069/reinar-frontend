@@ -757,6 +757,7 @@ export type TipoItemCotizacion =
   | 'SERVICIO'
   | 'CONSUMIBLE'
   | 'PIEZA_ANDAMIO'
+  | 'CUERPO_ANDAMIO'
   | 'CUSTOM';
 
 export type PeriodoItem = 'DIA' | 'SEMANA' | 'QUINCENA' | 'MES' | 'CUSTOM';
@@ -794,6 +795,9 @@ export type CotizacionItem = {
   servicioId: string | null;
   consumibleId: string | null;
   piezaTipoId: string | null;
+  cuerpoTipoId: string | null;
+  // Pieza hija de un ítem CUERPO_ANDAMIO: va a $0 y se muestra bajo su cuerpo.
+  cuerpoItemPadreId: string | null;
   // Renovación: ítem de la cotización anterior que este renueva. null = inventario nuevo.
   cotizacionItemOrigenId: string | null;
   // Solo viene en GET /cotizaciones/:id; otras respuestas con items no lo incluyen.
@@ -969,6 +973,17 @@ export type AgregarItemDto =
       tarifaCustom?: string;
       descripcion?: string;
       fechaServicio?: string;
+      orden?: number;
+    }
+  | {
+      tipo: 'CUERPO_ANDAMIO';
+      cuerpoTipoId: string;
+      cantidadUnidades: number;
+      cantidadDias?: number;
+      periodo?: PeriodoItem;
+      periodoCustomLabel?: string;
+      tarifaCustom?: string;
+      descripcion?: string;
       orden?: number;
     }
   | {

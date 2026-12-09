@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Icon } from '@/components/ui/Icon';
 import { Spinner } from '@/components/ui/Spinner';
 import { Badge } from '@/components/ui/Badge';
@@ -32,7 +31,7 @@ export function TabAndamio({ cotizacionId, onAdded }: TabChildProps) {
   const cuerposQ = useCuerpos({});
   const agregar = useAgregarItemCotizacion();
 
-  function tarifaPieza(p: PiezaTipo, per: Exclude<PeriodoItem, 'CUSTOM' | 'QUINCENA'>): string {
+  function tarifaPorTramo(p: PiezaTipo | CuerpoTipo, per: Exclude<PeriodoItem, 'CUSTOM' | 'QUINCENA'>): string {
     if (per === 'DIA') return p.tarifaDia;
     if (per === 'SEMANA') return p.tarifaSemana;
     return p.tarifaMes;
@@ -53,33 +52,19 @@ export function TabAndamio({ cotizacionId, onAdded }: TabChildProps) {
     onAdded();
   }
 
-  // Cuerpo: agregamos secuencialmente cada pieza con su cantidad expandida.
-  // Si una falla a mitad, abortamos y notificamos — los items previos quedan
-  // en el borrador y el usuario decide si limpiarlos.
+  // El servidor crea el cuerpo con su tarifa y las piezas hijas en una sola transacción.
   async function confirmarCuerpo() {
     if (!cuerpoSel) return;
-    let ok = 0;
-    const total = cuerpoSel.componentes.length;
-    for (const comp of cuerpoSel.componentes) {
-      try {
-        await agregar.mutateAsync({
-          id: cotizacionId,
-          data: {
-            tipo: 'PIEZA_ANDAMIO',
-            piezaTipoId: comp.piezaTipo.id,
-            cantidadUnidades: comp.cantidad * cantidadUnidades,
-            cantidadDias,
-            periodo,
-            descripcion: `[Cuerpo: ${cuerpoSel.nombre}] ${comp.piezaTipo.nombre}`,
-          },
-        });
-        ok++;
-      } catch {
-        toast.error(`Se agregaron ${ok} de ${total} piezas. Revisar antes de continuar.`);
-        onAdded();
-        return;
-      }
-    }
+    await agregar.mutateAsync({
+      id: cotizacionId,
+      data: {
+        tipo: 'CUERPO_ANDAMIO',
+        cuerpoTipoId: cuerpoSel.id,
+        cantidadUnidades,
+        cantidadDias,
+        periodo,
+      },
+    });
     onAdded();
   }
 
@@ -174,7 +159,7 @@ export function TabAndamio({ cotizacionId, onAdded }: TabChildProps) {
                 <div className="px-3 py-2 text-sm rounded-md border border-bd bg-bg-sunken text-tx font-mono font-semibold">
                   {(() => {
                     // Las tarifas de cada tramo son precios diarios: siempre multiplican por días.
-                    const tarifa = Number(tarifaPieza(piezaSel, periodo));
+                    const tarifa = Number(tarifaPorTramo(piezaSel, periodo));
                     const monto = tarifa * cantidadUnidades * cantidadDias;
                     return formatCurrency(monto.toFixed(2));
                   })()}
@@ -215,7 +200,8 @@ export function TabAndamio({ cotizacionId, onAdded }: TabChildProps) {
                   >
                     <div className="text-sm font-medium text-tx">{c.nombre}</div>
                     <div className="text-xs text-tx-3">
-                      {c.componentes.length} tipos · stock: {c.stockCuerposDisponibles}
+                      <span className="font-mono">{formatCurrency(c.tarifaDia)}/día</span>
+                      {' · '}{c.componentes.length} tipos · stock: {c.stockCuerposDisponibles}
                     </div>
                   </button>
                 );
@@ -225,7 +211,7 @@ export function TabAndamio({ cotizacionId, onAdded }: TabChildProps) {
 
           {cuerpoSel && (
             <div className="space-y-3 pt-3 border-t border-bd">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-4 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-tx-2 mb-1">Tarifa</label>
                   <select
@@ -258,11 +244,23 @@ export function TabAndamio({ cotizacionId, onAdded }: TabChildProps) {
                     onChange={(e) => setCantidadDias(Math.max(1, parseInt(e.target.value, 10) || 1))}
                   />
                 </div>
+                <div>
+                  <label className="block text-xs font-medium text-tx-2 mb-1">Subtotal</label>
+                  <div className="px-3 py-2 text-sm rounded-md border border-bd bg-bg-sunken text-tx font-mono font-semibold">
+                    {formatCurrency(
+                      (Number(tarifaPorTramo(cuerpoSel, periodo)) * cantidadUnidades * cantidadDias).toFixed(2),
+                    )}
+                  </div>
+                </div>
               </div>
+              <p className="text-xs text-tx-3 m-0">
+                Precio por día: <span className="font-mono">{formatCurrency(tarifaPorTramo(cuerpoSel, periodo))}</span>
+                {' '}por cuerpo. La tarifa especial se ajusta luego en la tabla de ítems.
+              </p>
 
               <div className="border border-bd rounded-md">
                 <div className="px-3 py-2 bg-bg-sunken text-xs text-tx-3 uppercase tracking-wider border-b border-bd">
-                  Piezas que se agregarán ({cuerpoSel.componentes.length})
+                  Incluye ({cuerpoSel.componentes.length} piezas)
                 </div>
                 <table className="w-full text-sm">
                   <tbody>
