@@ -171,7 +171,7 @@ export default function EntregaPage({ params }: { params: Promise<{ id: string }
             </label>
             <input
               {...form.register('receptorNombre')}
-              className={inputBase}
+              className={`${inputBase} uppercase placeholder:normal-case`}
               placeholder="Quien firma la entrega"
             />
             {form.formState.errors.receptorNombre && (

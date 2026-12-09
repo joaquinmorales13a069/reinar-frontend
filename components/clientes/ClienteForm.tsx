@@ -295,7 +295,7 @@ export function ClienteForm({ id }: { id?: string }) {
               <>
                 <div className="flex flex-col gap-1 sm:col-span-2">
                   <label className="text-xs font-medium text-tx-2">Razón social <span className="text-danger">*</span></label>
-                  <input className={errors.razonSocial ? inputErr : inputOk} {...register('razonSocial')} placeholder="Constructora Ejemplo, S.A. de C.V." />
+                  <input className={`${errors.razonSocial ? inputErr : inputOk} uppercase placeholder:normal-case`} {...register('razonSocial')} placeholder="Constructora Ejemplo, S.A. de C.V." />
                   {errors.razonSocial && <p className="text-xs text-danger mt-0.5">{errors.razonSocial.message}</p>}
                 </div>
                 <div className="flex flex-col gap-1">
@@ -350,7 +350,7 @@ export function ClienteForm({ id }: { id?: string }) {
                 </div>
                 <div className="flex flex-col gap-1 sm:col-span-2">
                   <label className="text-xs font-medium text-tx-2">Nombre comercial</label>
-                  <input className={inputOk} {...register('nombreComercial')} placeholder="Nombre con el que se conoce comúnmente" />
+                  <input className={`${inputOk} uppercase placeholder:normal-case`} {...register('nombreComercial')} placeholder="Nombre con el que se conoce comúnmente" />
                 </div>
                 <div className="flex flex-col gap-1">
                   <label className="text-xs font-medium text-tx-2">Sector</label>
@@ -392,12 +392,12 @@ export function ClienteForm({ id }: { id?: string }) {
               <>
                 <div className="flex flex-col gap-1">
                   <label className="text-xs font-medium text-tx-2">Nombre <span className="text-danger">*</span></label>
-                  <input className={errors.nombre ? inputErr : inputOk} {...register('nombre')} placeholder="Juan Carlos" />
+                  <input className={`${errors.nombre ? inputErr : inputOk} uppercase placeholder:normal-case`} {...register('nombre')} placeholder="Juan Carlos" />
                   {errors.nombre && <p className="text-xs text-danger mt-0.5">{errors.nombre.message}</p>}
                 </div>
                 <div className="flex flex-col gap-1">
                   <label className="text-xs font-medium text-tx-2">Apellido</label>
-                  <input className={inputOk} {...register('apellido')} placeholder="Hernández Pérez" />
+                  <input className={`${inputOk} uppercase placeholder:normal-case`} {...register('apellido')} placeholder="Hernández Pérez" />
                 </div>
                 <div className="flex flex-col gap-1">
                   <label className="text-xs font-medium text-tx-2">Tipo de documento</label>
@@ -500,24 +500,24 @@ export function ClienteForm({ id }: { id?: string }) {
                   <>
                     <div className="flex flex-col gap-1 sm:col-span-2">
                       <label className="text-xs font-medium text-tx-2">Razón social <span className="text-danger">*</span></label>
-                      <input className={errors.razonSocial ? inputErr : inputOk} {...register('razonSocial')} placeholder="Constructora Maya, S.A." />
+                      <input className={`${errors.razonSocial ? inputErr : inputOk} uppercase placeholder:normal-case`} {...register('razonSocial')} placeholder="Constructora Maya, S.A." />
                       {errors.razonSocial && <p className="text-xs text-danger mt-0.5">{errors.razonSocial.message}</p>}
                     </div>
                     <div className="flex flex-col gap-1 sm:col-span-2">
                       <label className="text-xs font-medium text-tx-2">Nombre comercial</label>
-                      <input className={inputOk} {...register('nombreComercial')} placeholder="Nombre con el que se conoce comúnmente" />
+                      <input className={`${inputOk} uppercase placeholder:normal-case`} {...register('nombreComercial')} placeholder="Nombre con el que se conoce comúnmente" />
                     </div>
                   </>
                 ) : (
                   <>
                     <div className="flex flex-col gap-1">
                       <label className="text-xs font-medium text-tx-2">Nombre <span className="text-danger">*</span></label>
-                      <input className={errors.nombre ? inputErr : inputOk} {...register('nombre')} placeholder="Carlos Andrés" />
+                      <input className={`${errors.nombre ? inputErr : inputOk} uppercase placeholder:normal-case`} {...register('nombre')} placeholder="Carlos Andrés" />
                       {errors.nombre && <p className="text-xs text-danger mt-0.5">{errors.nombre.message}</p>}
                     </div>
                     <div className="flex flex-col gap-1">
                       <label className="text-xs font-medium text-tx-2">Apellido</label>
-                      <input className={inputOk} {...register('apellido')} placeholder="Reyes Molina" />
+                      <input className={`${inputOk} uppercase placeholder:normal-case`} {...register('apellido')} placeholder="Reyes Molina" />
                     </div>
                   </>
                 )}
@@ -733,7 +733,7 @@ export function ClienteForm({ id }: { id?: string }) {
               </div>
               <div className="flex flex-col gap-1 sm:col-span-3">
                 <label className="text-xs font-medium text-tx-2">Complemento (dirección detallada)</label>
-                <textarea className={`${inputOk} resize-y`} {...register('complemento')} placeholder="Colonia, calle, número, referencia…" rows={2} />
+                <textarea className={`${inputOk} resize-y uppercase placeholder:normal-case`} {...register('complemento')} placeholder="Colonia, calle, número, referencia…" rows={2} />
               </div>
             </div>
           ) : (
@@ -749,7 +749,7 @@ export function ClienteForm({ id }: { id?: string }) {
               <div className="flex flex-col gap-1 sm:col-span-2">
                 <label className="text-xs font-medium text-tx-2">Dirección <span className="text-danger">*</span></label>
                 <textarea
-                  className={`${errors.complemento ? inputErr : inputOk} resize-y`}
+                  className={`${errors.complemento ? inputErr : inputOk} resize-y uppercase placeholder:normal-case`}
                   {...register('complemento')}
                   placeholder="Calle, número, ciudad, estado/provincia…"
                   rows={2}

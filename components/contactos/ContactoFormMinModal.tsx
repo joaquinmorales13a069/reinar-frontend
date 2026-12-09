@@ -153,7 +153,7 @@ export function ContactoFormMinModal({ clienteId, defaultTipo = 'SOLICITANTE', o
               Nombre <span className="text-danger">*</span>
             </label>
             <input
-              className={errors.nombre ? inputErr : inputOk}
+              className={`${errors.nombre ? inputErr : inputOk} uppercase placeholder:normal-case`}
               {...register('nombre')}
               placeholder="Ej. María José"
               autoFocus
@@ -164,7 +164,7 @@ export function ContactoFormMinModal({ clienteId, defaultTipo = 'SOLICITANTE', o
           <div className="flex flex-col gap-1">
             <label className="text-xs font-medium text-tx-2">Cargo</label>
             <input
-              className={inputOk}
+              className={`${inputOk} uppercase placeholder:normal-case`}
               {...register('cargo')}
               placeholder="Ej. Gerente de Compras"
             />

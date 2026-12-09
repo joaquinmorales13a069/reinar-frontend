@@ -880,6 +880,21 @@ export const ACTIVIDADES_ECONOMICAS_SV: ActividadEconomica[] = [
   { codigo: '10005', descripcion: 'Otros', sector: Z },
 ];
 
+// Bloque mantenido a mano (conservarlo al regenerar): la tabla oficial capitaliza estas descripciones de forma
+// inconsistente. Solo cambia la presentación; el backend valida y el DTE viaja con el código, nunca con el texto.
+const CORRECCIONES_DESCRIPCION: Record<string, string> = {
+  '10613': 'Servicios de beneficiado de productos agrícolas n.c.p. (excluye beneficio de azúcar rama 1072 y beneficio de café rama 0163)',
+  '39000': 'Actividades de saneamiento y otros servicios de gestión de desechos',
+  '63120': 'Portales web',
+  '63910': 'Servicios de agencias de noticias',
+  '64110': 'Servicios provistos por el Banco Central de El Salvador',
+  '68200': 'Actividades inmobiliarias realizadas a cambio de una retribución o por contrata',
+  '86202': 'Servicios de odontología',
+  '86909': 'Otros servicios relacionados con la salud n.c.p.',
+  '95291': 'Reparación de instrumentos musicales',
+};
+for (const a of ACTIVIDADES_ECONOMICAS_SV) a.descripcion = CORRECCIONES_DESCRIPCION[a.codigo] ?? a.descripcion;
+
 // Lookup rápido: código → actividad
 const _byCode = new Map(ACTIVIDADES_ECONOMICAS_SV.map((a) => [a.codigo, a]));
 export function getActividadByCodigo(codigo: string): ActividadEconomica | undefined {
