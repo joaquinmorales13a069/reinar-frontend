@@ -21,7 +21,7 @@ export function ConfirmRow({ message, onCancel, onConfirm, confirmLabel = 'Confi
       <span className="text-warn mt-0.5 shrink-0">
         <Icon name="alertTriangle" size={18} />
       </span>
-      <span className="text-sm text-tx flex-1">{message}</span>
+      <div className="text-sm text-tx flex-1">{message}</div>
       <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
         <button
           type="button"

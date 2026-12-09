@@ -16,6 +16,12 @@ import {
 import { formatDate, hoySV, isoToFechaSV, letraOpcion } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import type { Cotizacion } from '@/types/api';
+import {
+  EnvioCorreoCotizacion,
+  envioCorreoInicial,
+  envioCorreoIncompleto,
+  correosParaEnviar,
+} from '@/components/cotizaciones/EnvioCorreoCotizacion';
 
 type Confirm = null | 'eliminar' | 'enviar' | 'aprobar' | 'rechazar';
 
@@ -24,6 +30,7 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [showGenerar, setShowGenerar] = useState(false);
   const [conflicto, setConflicto] = useState<string | null>(null);
+  const [envio, setEnvio] = useState(() => envioCorreoInicial(cotizacion));
   const cambiar = useCambiarEstadoCotizacion();
   const eliminar = useEliminarCotizacion();
   const crearVariante = useCrearVariante();
@@ -58,6 +65,7 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
         id: cotizacion.id,
         estado,
         confirmarVencida: estado === 'APROBADA' && vencida && puedeAprobarVencida,
+        correos: estado === 'ENVIADA' ? correosParaEnviar(envio) : undefined,
       });
       setConfirm(null);
     } catch (err) {
@@ -97,7 +105,11 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
         <button type="button" className={`${btnBase} border border-bd text-danger hover:bg-danger-soft`} onClick={() => setConfirm('eliminar')}>
           <Icon name="trash" size={14} /> Eliminar
         </button>
-        <button type="button" className={`${btnBase} bg-accent text-navy hover:bg-accent-dim`} onClick={() => setConfirm('enviar')}>
+        <button type="button" className={`${btnBase} bg-accent text-navy hover:bg-accent-dim`} onClick={() => {
+          // Cada apertura parte del prefill: una lista editada y cancelada no debe arrastrarse.
+          setEnvio(envioCorreoInicial(cotizacion));
+          setConfirm('enviar');
+        }}>
           <Icon name="send" size={14} /> Marcar como enviada
         </button>
       </>
@@ -227,9 +239,15 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
           )}
           {confirm === 'enviar' && (
             <ConfirmRow
-              message="Marcar como enviada al cliente? No podrás editar más ítems."
+              message={
+                <div className="space-y-3">
+                  <p>Marcar como enviada al cliente? No podrás editar más ítems.</p>
+                  <EnvioCorreoCotizacion value={envio} onChange={setEnvio} idPrefix="detalle-envio" />
+                </div>
+              }
               confirmLabel="Marcar enviada"
               variant="primary"
+              confirmDisabled={cambiar.isPending || envioCorreoIncompleto(envio)}
               onCancel={() => setConfirm(null)}
               onConfirm={() => aplicar('ENVIADA')}
             />
