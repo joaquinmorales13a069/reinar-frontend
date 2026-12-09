@@ -317,7 +317,7 @@ export function Step2Items({ cotizacion, onBack, onNext }: Props) {
               </tr>
               <tr>
                 <td colSpan={6} className="text-right px-3 py-2 text-tx-2">
-                  IVA ({cotizacion.porcentajeIva}%)
+                  {cotizacion.exentoIva ? 'Exento de IVA' : `IVA (${cotizacion.porcentajeIva}%)`}
                 </td>
                 <td className="text-right px-3 py-2 font-mono">{formatCurrency(cotizacion.montoIva)}</td>
                 <td />
