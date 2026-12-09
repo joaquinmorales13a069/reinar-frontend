@@ -313,8 +313,8 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
                 {itemsAjustables.map((orig, i) => {
                   const errIt = errors.items?.[i];
                   const periodo = valores.items?.[i]?.periodo ?? orig.periodo;
-                  // Mismas reglas que el backend: EQUIPO siempre 1 unidad; SERVICIO y CONSUMIBLE no se rentan por días.
-                  const unidadesFijas = orig.tipo === 'EQUIPO';
+                  // Mismas reglas que el backend: EQUIPO siempre 1 unidad, la cantidad de cuerpos no se ajusta; SERVICIO y CONSUMIBLE no se rentan por días.
+                  const unidadesFijas = orig.tipo === 'EQUIPO' || orig.tipo === 'CUERPO_ANDAMIO';
                   const diasFijos = orig.tipo === 'SERVICIO' || orig.tipo === 'CONSUMIBLE';
                   return (
                     <tr key={orig.id} className="border-t border-bd align-top">
