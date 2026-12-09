@@ -245,7 +245,7 @@ export function DatosExportacionCard({ factura, puedeEscribir }: Props) {
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-medium text-tx-2">Conductor</label>
                 <input
-                  className={errors.transporteConductor ? inputErr : inputOk}
+                  className={`${errors.transporteConductor ? inputErr : inputOk} uppercase placeholder:normal-case`}
                   placeholder="Nombre del conductor"
                   {...register('transporteConductor')}
                 />

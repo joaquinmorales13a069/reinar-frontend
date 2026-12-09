@@ -230,17 +230,17 @@ export function ContactoForm({ id }: { id?: string }) {
 
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-tx-2">Nombre <span className="text-danger">*</span></label>
-              <input className={errors.nombre ? inputErr : inputOk} {...register('nombre')} placeholder="Ej. María José" />
+              <input className={`${errors.nombre ? inputErr : inputOk} uppercase placeholder:normal-case`} {...register('nombre')} placeholder="Ej. María José" />
               {errors.nombre && <p className="text-xs text-danger mt-0.5">{errors.nombre.message}</p>}
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-tx-2">Apellido</label>
-              <input className={inputOk} {...register('apellido')} placeholder="Ej. Hernández Pérez" />
+              <input className={`${inputOk} uppercase placeholder:normal-case`} {...register('apellido')} placeholder="Ej. Hernández Pérez" />
             </div>
 
             <div className="flex flex-col gap-1 sm:col-span-2">
               <label className="text-xs font-medium text-tx-2">Cargo</label>
-              <input className={inputOk} {...register('cargo')} placeholder="Ej. Gerente de Compras, Jefe de Bodega…" />
+              <input className={`${inputOk} uppercase placeholder:normal-case`} {...register('cargo')} placeholder="Ej. Gerente de Compras, Jefe de Bodega…" />
             </div>
 
             <div className="flex flex-col gap-1 sm:col-span-2">

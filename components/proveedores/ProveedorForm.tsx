@@ -209,7 +209,7 @@ export function ProveedorForm(props: Props) {
           <div className="md:col-span-2">
             <label className={labelCls}>Nombre *</label>
             <input
-              className={errors.nombre ? inputErr : inputOk}
+              className={`${errors.nombre ? inputErr : inputOk} uppercase placeholder:normal-case`}
               placeholder="Distribuidora Nacional S.A."
               {...register('nombre')}
             />
@@ -239,7 +239,7 @@ export function ProveedorForm(props: Props) {
           <div>
             <label className={labelCls}>Persona de contacto</label>
             <input
-              className={errors.contacto ? inputErr : inputOk}
+              className={`${errors.contacto ? inputErr : inputOk} uppercase placeholder:normal-case`}
               placeholder="Juan Pérez"
               {...register('contacto')}
             />
@@ -449,7 +449,7 @@ export function ProveedorForm(props: Props) {
             <label className={labelCls}>Complemento (dirección detallada)</label>
             <textarea
               rows={2}
-              className={`${inputOk} resize-y`}
+              className={`${inputOk} resize-y uppercase placeholder:normal-case`}
               placeholder="Colonia, calle, número, referencia…"
               {...register('complemento')}
             />
