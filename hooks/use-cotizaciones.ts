@@ -115,14 +115,18 @@ export function useActualizarCotizacion() {
 export function useCambiarEstadoCotizacion() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, estado, confirmarVencida }: { id: string; estado: EstadoCotizacion; confirmarVencida?: boolean }) =>
+    mutationFn: ({ id, estado, confirmarVencida, correos }: { id: string; estado: EstadoCotizacion; confirmarVencida?: boolean; correos?: string[] }) =>
       api
-        .patch<ApiResponse<unknown>>(`/cotizaciones/${id}/estado`, { estado, ...(confirmarVencida ? { confirmarVencida } : {}) })
+        .patch<ApiResponse<unknown>>(`/cotizaciones/${id}/estado`, {
+          estado,
+          ...(confirmarVencida ? { confirmarVencida } : {}),
+          ...(correos ? { correos } : {}),
+        })
         .then((r) => {
           if (!r.data.success) throw new Error(r.data.error.message);
           return r.data.data;
         }),
-    onSuccess: (_data, { id, estado }) => {
+    onSuccess: (_data, { id, estado, correos }) => {
       qc.invalidateQueries({ queryKey: ['cotizacion', id] });
       qc.invalidateQueries({ queryKey: ['cotizaciones'] });
       // Aprobar genera factura y rentea equipos/herramientas/stock — refrescar todo
@@ -135,7 +139,9 @@ export function useCambiarEstadoCotizacion() {
       }
       const msg =
         estado === 'ENVIADA'
-          ? 'Cotización enviada.'
+          ? correos?.length
+            ? `Cotización enviada a ${correos.length} correo(s).`
+            : 'Marcada como enviada (sin correo).'
           : estado === 'APROBADA'
             ? 'Cotización aprobada. Ya puedes generar la factura.'
             : 'Cotización rechazada.';

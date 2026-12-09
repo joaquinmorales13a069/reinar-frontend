@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import Decimal from 'decimal.js';
 import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/ui/Icon';
@@ -11,6 +11,12 @@ import type { Cotizacion } from '@/types/api';
 import { EquiposNoDisponiblesBanner } from '../EquiposNoDisponiblesBanner';
 import { PiezaCuerpoRow } from '../items/PiezaCuerpoRow';
 import { agruparItemsCuerpo } from '@/lib/items-cuerpo';
+import {
+  EnvioCorreoCotizacion,
+  envioCorreoInicial,
+  envioCorreoIncompleto,
+  correosParaEnviar,
+} from '../EnvioCorreoCotizacion';
 
 
 type Props = { cotizacion: Cotizacion; onBack: () => void };
@@ -18,6 +24,7 @@ type Props = { cotizacion: Cotizacion; onBack: () => void };
 export function Step4Resumen({ cotizacion, onBack }: Props) {
   const router = useRouter();
   const cambiarEstado = useCambiarEstadoCotizacion();
+  const [envio, setEnvio] = useState(() => envioCorreoInicial(cotizacion));
 
   function guardarBorrador() {
     router.push(`/cotizaciones/${cotizacion.id}`);
@@ -25,7 +32,7 @@ export function Step4Resumen({ cotizacion, onBack }: Props) {
 
   async function enviar() {
     try {
-      await cambiarEstado.mutateAsync({ id: cotizacion.id, estado: 'ENVIADA' });
+      await cambiarEstado.mutateAsync({ id: cotizacion.id, estado: 'ENVIADA', correos: correosParaEnviar(envio) });
       router.push(`/cotizaciones/${cotizacion.id}`);
     } catch {
       // El toast lo maneja el hook. No avanzamos para que el usuario corrija.
@@ -121,6 +128,12 @@ export function Step4Resumen({ cotizacion, onBack }: Props) {
         </table>
       </div>
 
+      <FormSection title="Envío al cliente">
+        <div className="md:max-w-xl">
+          <EnvioCorreoCotizacion value={envio} onChange={setEnvio} idPrefix="wizard-envio" />
+        </div>
+      </FormSection>
+
       <div className="flex justify-between gap-2">
         <button
           type="button"
@@ -139,7 +152,7 @@ export function Step4Resumen({ cotizacion, onBack }: Props) {
           </button>
           <button
             type="button"
-            disabled={cambiarEstado.isPending}
+            disabled={cambiarEstado.isPending || envioCorreoIncompleto(envio)}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium bg-accent text-navy hover:bg-accent-dim transition-colors disabled:opacity-50"
             onClick={enviar}
           >
