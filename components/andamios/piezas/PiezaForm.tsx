@@ -299,7 +299,7 @@ function CamposInformacion({
 }
 
 // Bloque "Tarifas" — los 3 valores se piden siempre.
-function CamposTarifas({
+export function CamposTarifas({
   register,
   errors,
 }: {

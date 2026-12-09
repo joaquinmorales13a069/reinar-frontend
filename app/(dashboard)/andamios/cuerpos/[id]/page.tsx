@@ -3,7 +3,6 @@
 import { use, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Decimal from 'decimal.js';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Icon } from '@/components/ui/Icon';
@@ -11,16 +10,15 @@ import { Spinner } from '@/components/ui/Spinner';
 import { ConfirmRow } from '@/components/ui/ConfirmRow';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Card } from '@/components/ui/Card';
+import { PiezaTarifasCard } from '@/components/andamios/piezas/PiezaTarifasCard';
 import { CuerpoComponentesCard } from '@/components/andamios/cuerpos/CuerpoComponentesCard';
 import { ExpandirCuerpoPanel } from '@/components/andamios/cuerpos/ExpandirCuerpoPanel';
 import {
   useCuerpo,
   useCambiarEstadoCuerpo,
-  usePiezas,
 } from '@/hooks/use-andamios';
 import { useAuthStore } from '@/stores/auth.store';
 import { puedeEjecutarAndamios } from '@/lib/andamios';
-import { formatCurrency } from '@/lib/utils';
 
 const btnSec =
   'inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-bd text-tx-2 bg-surface text-xs font-medium hover:bg-bg-sunken transition-colors';
@@ -30,8 +28,6 @@ export default function CuerpoDetallePage({ params }: { params: Promise<{ id: st
   const router = useRouter();
   const rol = useAuthStore((s) => s.user?.rol);
   const { data: cuerpo, isLoading, isError } = useCuerpo(id);
-  // Necesario para resolver tarifas de los componentes (el select anidado no las trae).
-  const { data: piezas } = usePiezas();
   const cambiarEstado = useCambiarEstadoCuerpo();
   const [expandirOpen, setExpandirOpen] = useState(false);
   const [confirmEstado, setConfirmEstado] = useState(false);
@@ -59,10 +55,6 @@ export default function CuerpoDetallePage({ params }: { params: Promise<{ id: st
   }
 
   const totalPiezas = cuerpo.componentes.reduce((s, c) => s + c.cantidad, 0);
-  const tarifaDiariaEstimada = cuerpo.componentes.reduce((s, c) => {
-    const p = piezas?.find((x) => x.id === c.piezaTipo.id);
-    return p ? s + new Decimal(p.tarifaDia).times(c.cantidad).toNumber() : s;
-  }, 0);
   const sinStock = cuerpo.stockCuerposDisponibles === 0;
 
   return (
@@ -87,7 +79,7 @@ export default function CuerpoDetallePage({ params }: { params: Promise<{ id: st
                 className={btnSec}
                 onClick={() => setExpandirOpen((v) => !v)}
                 disabled={!cuerpo.activo}
-                title={cuerpo.activo ? 'Calcular piezas y costo' : 'Configuración inactiva'}
+                title={cuerpo.activo ? 'Calcular piezas necesarias' : 'Configuración inactiva'}
               >
                 <Icon name="layers" size={14} /> Expandir cuerpo
               </button>
@@ -161,15 +153,18 @@ export default function CuerpoDetallePage({ params }: { params: Promise<{ id: st
                 {cuerpo.stockCuerposDisponibles}
               </dd>
             </div>
-            <div className="flex justify-between py-2 text-sm">
-              <dt className="text-tx-2">Tarifa diaria estimada</dt>
-              <dd className="font-mono font-semibold">{formatCurrency(tarifaDiariaEstimada)}</dd>
-            </div>
           </dl>
         </Card>
       </div>
 
-      <CuerpoComponentesCard componentes={cuerpo.componentes} piezas={piezas} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <PiezaTarifasCard
+          tarifaDia={cuerpo.tarifaDia}
+          tarifaSemana={cuerpo.tarifaSemana}
+          tarifaMes={cuerpo.tarifaMes}
+        />
+        <CuerpoComponentesCard componentes={cuerpo.componentes} />
+      </div>
     </div>
   );
 }

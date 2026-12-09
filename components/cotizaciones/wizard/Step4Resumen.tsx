@@ -1,5 +1,6 @@
 'use client';
 
+import { Fragment } from 'react';
 import Decimal from 'decimal.js';
 import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/ui/Icon';
@@ -8,6 +9,8 @@ import { useCambiarEstadoCotizacion } from '@/hooks/use-cotizaciones';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import type { Cotizacion } from '@/types/api';
 import { EquiposNoDisponiblesBanner } from '../EquiposNoDisponiblesBanner';
+import { PiezaCuerpoRow } from '../items/PiezaCuerpoRow';
+import { agruparItemsCuerpo } from '@/lib/items-cuerpo';
 
 
 type Props = { cotizacion: Cotizacion; onBack: () => void };
@@ -52,7 +55,7 @@ export function Step4Resumen({ cotizacion, onBack }: Props) {
 
       <div className="border border-bd rounded-md overflow-x-auto">
         <div className="px-4 py-2 bg-bg-sunken border-b border-bd text-sm font-medium text-tx">
-          Ítems ({cotizacion.items.length})
+          Ítems ({agruparItemsCuerpo(cotizacion.items).length})
         </div>
         <table className="w-full text-sm">
           <thead className="bg-bg-sunken text-2xs uppercase tracking-wider text-tx-3">
@@ -64,10 +67,11 @@ export function Step4Resumen({ cotizacion, onBack }: Props) {
             </tr>
           </thead>
           <tbody>
-            {cotizacion.items.map((it) => {
+            {agruparItemsCuerpo(cotizacion.items).map(({ item: it, piezas }) => {
               const aplicaDias = it.tipo !== 'SERVICIO' && it.tipo !== 'CONSUMIBLE';
               return (
-              <tr key={it.id} className="border-t border-bd">
+              <Fragment key={it.id}>
+              <tr className="border-t border-bd">
                 <td className="px-3 py-1.5">{it.descripcion}</td>
                 <td className="px-3 py-1.5 text-right font-mono">
                   {it.cantidadUnidades}
@@ -81,6 +85,10 @@ export function Step4Resumen({ cotizacion, onBack }: Props) {
                 </td>
                 <td className="px-3 py-1.5 text-right font-mono font-medium">{formatCurrency(it.subtotal)}</td>
               </tr>
+              {piezas.map((p) => (
+                <PiezaCuerpoRow key={p.id} nombre={p.descripcion} cantidad={p.cantidadUnidades} despues={2} />
+              ))}
+              </Fragment>
               );
             })}
           </tbody>

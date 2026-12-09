@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Badge } from '@/components/ui/Badge';
@@ -8,6 +8,8 @@ import { useEditarItemCotizacion, useEliminarItemCotizacion } from '@/hooks/use-
 import { formatCurrency } from '@/lib/utils';
 import { AgregarItemModal } from './AgregarItemModal';
 import { EquiposNoDisponiblesBanner } from '../EquiposNoDisponiblesBanner';
+import { PiezaCuerpoRow } from '../items/PiezaCuerpoRow';
+import { agruparItemsCuerpo } from '@/lib/items-cuerpo';
 import type { Cotizacion, CotizacionItem, EditarItemDto, PeriodoItem, TipoItemCotizacion } from '@/types/api';
 
 // Preview local mientras el operador tipea; el backend confirma el subtotal real.
@@ -33,6 +35,7 @@ const TIPO_KIND: Record<TipoItemCotizacion, 'ok' | 'warn' | 'danger' | 'info' | 
   SERVICIO:      'accent',
   CONSUMIBLE:    'neutral',
   PIEZA_ANDAMIO: 'warn',
+  CUERPO_ANDAMIO: 'warn',
   CUSTOM:        'danger',
 };
 
@@ -42,6 +45,7 @@ const TIPO_LABEL: Record<TipoItemCotizacion, string> = {
   SERVICIO: 'Servicio',
   CONSUMIBLE: 'Consumible',
   PIEZA_ANDAMIO: 'Andamio',
+  CUERPO_ANDAMIO: 'Cuerpo andamio',
   CUSTOM: 'Custom',
 };
 
@@ -292,13 +296,17 @@ export function Step2Items({ cotizacion, onBack, onNext }: Props) {
               </tr>
             </thead>
             <tbody>
-              {items.map((it) => (
-                <ItemRow
-                  key={it.id}
-                  it={it}
-                  cotizacionId={cotizacion.id}
-                  onDelete={(id) => eliminar.mutate({ cotizacionId: cotizacion.id, itemId: id })}
-                />
+              {agruparItemsCuerpo(items).map(({ item: it, piezas }) => (
+                <Fragment key={it.id}>
+                  <ItemRow
+                    it={it}
+                    cotizacionId={cotizacion.id}
+                    onDelete={(id) => eliminar.mutate({ cotizacionId: cotizacion.id, itemId: id })}
+                  />
+                  {piezas.map((p) => (
+                    <PiezaCuerpoRow key={p.id} nombre={p.descripcion} cantidad={p.cantidadUnidades} antes={1} entre={1} despues={4} />
+                  ))}
+                </Fragment>
               ))}
             </tbody>
             <tfoot className="bg-bg-sunken">

@@ -2,6 +2,9 @@ import Decimal from 'decimal.js';
 import { Badge } from '@/components/ui/Badge';
 import { Icon } from '@/components/ui/Icon';
 import { formatCurrency } from '@/lib/utils';
+import { agruparItemsCuerpo } from '@/lib/items-cuerpo';
+import { PiezaCuerpoRow } from '../items/PiezaCuerpoRow';
+import { Fragment } from 'react';
 import type { Cotizacion, PeriodoItem, TipoItemCotizacion } from '@/types/api';
 
 const PERIODO_LABEL: Record<PeriodoItem, string> = {
@@ -9,16 +12,17 @@ const PERIODO_LABEL: Record<PeriodoItem, string> = {
 };
 const TIPO_LABEL: Record<TipoItemCotizacion, string> = {
   EQUIPO: 'Equipo', HERRAMIENTA: 'Herramienta', SERVICIO: 'Servicio',
-  CONSUMIBLE: 'Consumible', PIEZA_ANDAMIO: 'Andamio', CUSTOM: 'Custom',
+  CONSUMIBLE: 'Consumible', PIEZA_ANDAMIO: 'Andamio', CUERPO_ANDAMIO: 'Cuerpo de andamio', CUSTOM: 'Custom',
 };
 
 export function ItemsTabla({ cotizacion }: { cotizacion: Cotizacion }) {
-  const { items, subtotal, montoIva, total, porcentajeIva, exentoIva, depositoMonto } = cotizacion;
+  const { subtotal, montoIva, total, porcentajeIva, exentoIva, depositoMonto } = cotizacion;
+  const filas = agruparItemsCuerpo(cotizacion.items);
   return (
     <div className="border border-bd rounded-md overflow-x-auto bg-bg">
       <div className="px-4 py-2.5 border-b border-bd flex items-center justify-between">
         <h3 className="text-sm font-medium text-tx">Ítems cotizados</h3>
-        <span className="text-xs text-tx-3">{items.length} líneas</span>
+        <span className="text-xs text-tx-3">{filas.length} líneas</span>
       </div>
       <table className="w-full text-sm">
         <thead className="bg-bg-sunken text-2xs uppercase tracking-wider text-tx-3">
@@ -31,8 +35,9 @@ export function ItemsTabla({ cotizacion }: { cotizacion: Cotizacion }) {
           </tr>
         </thead>
         <tbody>
-          {items.map((it) => (
-            <tr key={it.id} className="border-t border-bd">
+          {filas.map(({ item: it, piezas }) => (
+            <Fragment key={it.id}>
+            <tr className="border-t border-bd">
               <td className="px-3 py-2">
                 <div className="font-medium text-tx">{it.descripcion}</div>
                 <div className="text-2xs text-tx-3 mt-0.5 flex items-center gap-1.5">
@@ -75,6 +80,10 @@ export function ItemsTabla({ cotizacion }: { cotizacion: Cotizacion }) {
               </td>
               <td className="px-3 py-2 text-right font-mono font-medium">{formatCurrency(it.subtotal)}</td>
             </tr>
+            {piezas.map((p) => (
+              <PiezaCuerpoRow key={p.id} nombre={p.descripcion} cantidad={p.cantidadUnidades} entre={1} despues={2} />
+            ))}
+            </Fragment>
           ))}
         </tbody>
         <tfoot className="bg-bg-sunken">
