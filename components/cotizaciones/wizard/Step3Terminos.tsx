@@ -29,7 +29,8 @@ export function Step3Terminos({ cotizacion, onBack, onNext }: Props) {
   const { register, handleSubmit, control, watch, setValue, formState: { errors, isSubmitting } } = useForm<Step3Form>({
     resolver: zodResolver(step3Schema),
     defaultValues: {
-      porcentajeIva: cotizacion.porcentajeIva,
+      // Llega como string Decimal ("13.00"); con exento el input se desmonta y Zod lo rechazaba en silencio.
+      porcentajeIva: Number(cotizacion.porcentajeIva),
       exentoIva: cotizacion.exentoIva,
       requiereFirma: cotizacion.requiereFirma ?? false,
       depositoModo: depositoModoInicial,
@@ -129,7 +130,7 @@ export function Step3Terminos({ cotizacion, onBack, onNext }: Props) {
             Total de la cotización
             {exento
               ? <span className="ml-2 text-xs text-tx-3">(exento de IVA, sin guardar)</span>
-              : ivaPct.toString() !== String(cotizacion.porcentajeIva) && (
+              : !ivaPct.equals(cotizacion.porcentajeIva) && (
                   <span className="ml-2 text-xs text-tx-3">(con IVA {ivaPct.toString()}% sin guardar)</span>
                 )
             }

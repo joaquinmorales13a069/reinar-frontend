@@ -836,7 +836,7 @@ export type Cotizacion = {
   estado: EstadoCotizacion;
   condicionesPago: CondicionesPago | null;
   tipoDocumentoFiscal: TipoDocumentoFiscal | null;
-  porcentajeIva: number;
+  porcentajeIva: string;
   exentoIva: boolean;
   requiereFirma: boolean;
   depositoPorcentaje: string | null;
