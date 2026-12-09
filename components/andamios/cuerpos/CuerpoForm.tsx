@@ -1,6 +1,5 @@
 'use client';
 
-import Decimal from 'decimal.js';
 import { useRouter } from 'next/navigation';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,7 +10,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { cuerpoFormSchema, type CuerpoFormInput } from '@/lib/schemas/andamios';
 import { useCrearCuerpo, useEditarCuerpo, usePiezas } from '@/hooks/use-andamios';
 import { trySetFieldErrorFromApi } from '@/lib/api-errors';
-import { formatCurrency } from '@/lib/utils';
+import { CamposTarifas } from '@/components/andamios/piezas/PiezaForm';
 import type { CuerpoTipo } from '@/types/api';
 
 type Props =
@@ -37,18 +36,27 @@ export function CuerpoForm(props: Props) {
       ? {
           nombre: props.cuerpo.nombre,
           descripcion: props.cuerpo.descripcion ?? '',
+          tarifaDia: Number(props.cuerpo.tarifaDia),
+          tarifaSemana: Number(props.cuerpo.tarifaSemana),
+          tarifaMes: Number(props.cuerpo.tarifaMes),
           componentes: props.cuerpo.componentes.map((c) => ({
             piezaTipoId: c.piezaTipo.id,
             cantidad: c.cantidad,
           })),
         }
-      : { nombre: '', descripcion: '', componentes: [] };
+      : {
+          nombre: '',
+          descripcion: '',
+          tarifaDia: undefined as unknown as number,
+          tarifaSemana: undefined as unknown as number,
+          tarifaMes: undefined as unknown as number,
+          componentes: [],
+        };
 
   const {
     register,
     handleSubmit,
     control,
-    watch,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<CuerpoFormInput>({
@@ -57,19 +65,14 @@ export function CuerpoForm(props: Props) {
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: 'componentes' });
-  const componentes = watch('componentes');
-
-  // Total diario aproximado: suma de tarifaDia * cantidad. Solo informativo.
-  const totalDiario = (componentes ?? []).reduce((sum, c) => {
-    const p = piezas?.find((x) => x.id === c.piezaTipoId);
-    if (!p || !c.cantidad) return sum;
-    return sum + new Decimal(p.tarifaDia).times(c.cantidad).toNumber();
-  }, 0);
 
   async function onSubmit(values: CuerpoFormInput) {
     const payload = {
       nombre: values.nombre.trim(),
       descripcion: values.descripcion?.trim() || undefined,
+      tarifaDia: values.tarifaDia,
+      tarifaSemana: values.tarifaSemana,
+      tarifaMes: values.tarifaMes,
       componentes: values.componentes.map((c) => ({
         piezaTipoId: c.piezaTipoId,
         cantidad: c.cantidad,
@@ -125,6 +128,8 @@ export function CuerpoForm(props: Props) {
         </div>
       </FormSection>
 
+      <CamposTarifas register={register} errors={errors} />
+
       {/* FormSection no admite prop "action", por eso el botón "Agregar pieza"
           va adentro del contenido, encima de la tabla. */}
       <FormSection title={`Componentes (${fields.length})`}>
@@ -155,19 +160,12 @@ export function CuerpoForm(props: Props) {
                   <tr>
                     <th className="text-left px-3 py-2">Pieza</th>
                     <th className="text-left px-3 py-2 w-32">Cantidad</th>
-                    <th className="text-right px-3 py-2 w-32">Subtotal/día</th>
                     <th className="w-12"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {fields.map((field, i) => {
                     const compErr = errors.componentes?.[i];
-                    const piezaId = componentes?.[i]?.piezaTipoId;
-                    const cant = componentes?.[i]?.cantidad ?? 0;
-                    const pieza = piezas?.find((p) => p.id === piezaId);
-                    const subtotal = pieza
-                      ? new Decimal(pieza.tarifaDia).times(cant).toNumber()
-                      : null;
                     return (
                       <tr key={field.id} className="border-t border-bd">
                         <td className="px-3 py-2">
@@ -200,9 +198,6 @@ export function CuerpoForm(props: Props) {
                             <p className={errorCls}>{compErr.cantidad.message}</p>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono">
-                          {subtotal !== null ? formatCurrency(subtotal) : '—'}
-                        </td>
                         <td className="px-3 py-2">
                           <button
                             type="button"
@@ -216,15 +211,6 @@ export function CuerpoForm(props: Props) {
                       </tr>
                     );
                   })}
-                  <tr className="bg-bg-sunken">
-                    <td colSpan={2} className="px-3 py-2 font-semibold">
-                      Total tarifa diaria
-                    </td>
-                    <td className="px-3 py-2 text-right font-mono font-bold">
-                      {formatCurrency(totalDiario)}
-                    </td>
-                    <td></td>
-                  </tr>
                 </tbody>
               </table>
             </div>

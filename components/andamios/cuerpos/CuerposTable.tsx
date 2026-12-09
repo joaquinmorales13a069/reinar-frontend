@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { formatCurrency } from '@/lib/utils';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Spinner } from '@/components/ui/Spinner';
@@ -74,6 +75,7 @@ export function CuerposTable() {
               <tr>
                 <th className="text-left px-4 py-2 font-medium w-12">#</th>
                 <th className="text-left px-4 py-2 font-medium">Configuración</th>
+                <th className="text-right px-4 py-2 font-medium w-32">Precio/día</th>
                 <th className="text-right px-4 py-2 font-medium w-36">Piezas distintas</th>
                 <th className="text-right px-4 py-2 font-medium w-36">Disponibles</th>
                 <th className="text-left px-4 py-2 font-medium w-28">Estado</th>
@@ -96,6 +98,7 @@ export function CuerposTable() {
                         )}
                       </Link>
                     </td>
+                    <td className="px-4 py-3 text-right font-mono">{formatCurrency(Number(c.tarifaDia))}</td>
                     <td className="px-4 py-3 text-right font-mono">{c.componentes.length}</td>
                     <td
                       className={`px-4 py-3 text-right font-mono ${sinStock ? 'text-warn font-semibold' : ''}`}

@@ -35,6 +35,9 @@ export const cuerpoFormSchema = z
   .object({
     nombre: z.string().min(1, 'El nombre es requerido').max(150, 'Máximo 150 caracteres'),
     descripcion: z.string().max(500, 'Máximo 500 caracteres').optional(),
+    tarifaDia:    z.coerce.number().positive('Debe ser mayor a 0'),
+    tarifaSemana: z.coerce.number().positive('Debe ser mayor a 0'),
+    tarifaMes:    z.coerce.number().positive('Debe ser mayor a 0'),
     componentes: z
       .array(
         z.object({
@@ -52,7 +55,6 @@ export const cuerpoFormSchema = z
 
 export const expandirSchema = z.object({
   cantidad: z.coerce.number().int().min(1, 'Mínimo 1'),
-  periodo: z.enum(['DIA', 'SEMANA', 'MES']),
 });
 
 export type PiezaCrearInput  = z.infer<typeof piezaCrearSchema>;
