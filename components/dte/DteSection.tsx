@@ -496,7 +496,7 @@ function CorreoDteBanner({ correo }: { correo: Factura['correoDte'] }) {
       <div className="mt-2 flex items-start gap-2 bg-info-soft text-info rounded-md px-3 py-2 text-sm">
         <Icon name="send" size={14} />
         <span>
-          El sistema ya envió el DTE (PDF y JSON) al correo del cliente{' '}
+          {correo.tipo === 'DTE_ENVIADO_MANUAL' ? 'El DTE (PDF y JSON) se envió manualmente a' : 'El sistema ya envió el DTE (PDF y JSON) al correo del cliente'}{' '}
           <strong className="font-semibold break-all">{correo.destinatario}</strong> el {formatDateTime(correo.createdAt)}.
         </span>
       </div>

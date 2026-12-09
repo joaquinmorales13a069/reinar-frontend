@@ -283,6 +283,7 @@ export function useMarcarFacturaEntregada(facturaId: string) {
 // ─── Enviar DTE por correo ──────────────────────────────────────────
 
 export function useEnviarDTEPorEmail(facturaId: string) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { email: string; mensaje?: string }) =>
       api
@@ -296,6 +297,8 @@ export function useEnviarDTEPorEmail(facturaId: string) {
         }),
     onSuccess: ({ destinatario }) => {
       toast.success(`DTE enviado a ${destinatario}.`);
+      // El banner de la sección DTE refleja el envío manual; se recarga la factura para mostrarlo.
+      qc.invalidateQueries({ queryKey: ['factura', facturaId] });
     },
     onError: (err) => {
       toast.error(extractErrorMessage(err, 'No se pudo enviar el DTE.'));
