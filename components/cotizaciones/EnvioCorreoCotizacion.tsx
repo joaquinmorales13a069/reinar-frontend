@@ -1,9 +1,10 @@
 'use client';
 
+import type { Dispatch, SetStateAction } from 'react';
 import { EmailsInput } from '@/components/ui/EmailsInput';
 import type { Cotizacion } from '@/types/api';
 
-export type EnvioCorreo = { enviar: boolean; correos: string[] };
+export type EnvioCorreo = { enviar: boolean; correos: string[]; pendiente: string };
 
 // El backend rechaza duplicados que solo difieren en mayúsculas; normalizar aquí evita ese 400.
 export function normalizarCorreos(lista: (string | null | undefined)[]): string[] {
@@ -18,12 +19,12 @@ export function correosIniciales(c: Cotizacion): string[] {
 }
 
 export function envioCorreoInicial(c: Cotizacion): EnvioCorreo {
-  return { enviar: false, correos: correosIniciales(c) };
+  return { enviar: false, correos: correosIniciales(c), pendiente: '' };
 }
 
-// Marcado sin destinatarios no tiene sentido: se bloquea el envío en lugar de marcarla enviada sin correo.
+// Marcado sin destinatarios, o con un correo escrito sin confirmar, enviaría a una lista distinta de la que se ve.
 export function envioCorreoIncompleto(v: EnvioCorreo): boolean {
-  return v.enviar && v.correos.length === 0;
+  return v.enviar && (v.correos.length === 0 || v.pendiente.trim() !== '');
 }
 
 export function correosParaEnviar(v: EnvioCorreo): string[] | undefined {
@@ -32,7 +33,8 @@ export function correosParaEnviar(v: EnvioCorreo): string[] | undefined {
 
 type Props = {
   value: EnvioCorreo;
-  onChange: (v: EnvioCorreo) => void;
+  // Updater funcional: confirmar un correo dispara onChange y onDraftChange seguidos, y con un objeto el segundo pisaría al primero.
+  onChange: Dispatch<SetStateAction<EnvioCorreo>>;
   idPrefix: string;
 };
 
@@ -45,7 +47,7 @@ export function EnvioCorreoCotizacion({ value, onChange, idPrefix }: Props) {
           type="checkbox"
           className="mt-0.5 h-4 w-4 shrink-0 rounded border-bd accent-accent cursor-pointer"
           checked={value.enviar}
-          onChange={(e) => onChange({ ...value, enviar: e.target.checked })}
+          onChange={(e) => { const enviar = e.target.checked; onChange((v) => ({ ...v, enviar })); }}
         />
         <span className="text-sm leading-tight">
           <span className="font-medium text-tx">Enviar cotización por correo</span>
@@ -61,9 +63,14 @@ export function EnvioCorreoCotizacion({ value, onChange, idPrefix }: Props) {
           <EmailsInput
             id={inputId}
             value={value.correos}
-            onChange={(correos) => onChange({ ...value, correos })}
+            onChange={(correos) => onChange((v) => ({ ...v, correos }))}
+            onDraftChange={(pendiente) => onChange((v) => ({ ...v, pendiente }))}
             placeholder="agrega un email…"
-            error={value.correos.length === 0 ? 'Agrega al menos un correo' : undefined}
+            error={
+              value.pendiente.trim()
+                ? 'Pulsa Enter para agregar el correo'
+                : value.correos.length === 0 ? 'Agrega al menos un correo' : undefined
+            }
           />
         </div>
       )}

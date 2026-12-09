@@ -15,10 +15,16 @@ type EmailsInputProps = {
   // error se muestra debajo del input; los errores de items individuales
   // (duplicado, inválido) se muestran internamente y no propagan.
   error?: string;
+  // Avisa del texto escrito sin confirmar, para que el padre no actúe como si la lista estuviera completa.
+  onDraftChange?: (draft: string) => void;
 };
 
-export function EmailsInput({ value, onChange, placeholder, disabled, id, error }: EmailsInputProps) {
-  const [draft, setDraft] = useState('');
+export function EmailsInput({ value, onChange, placeholder, disabled, id, error, onDraftChange }: EmailsInputProps) {
+  const [draft, setDraftState] = useState('');
+  function setDraft(next: string) {
+    setDraftState(next);
+    onDraftChange?.(next);
+  }
   const [localError, setLocalError] = useState<string | null>(null);
 
   function tryCommit(raw: string) {
