@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/Badge';
 import { useAjustes } from '@/hooks/use-ajustes';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
+import { diferenciaFirmada } from '@/components/cotizaciones/ajuste/AjustePreviewPanel';
 import type { AjusteCotizacion, RutaAjuste } from '@/types/api';
 
 const LABEL_RUTA: Record<RutaAjuste, string> = {
@@ -14,6 +15,19 @@ const LABEL_RUTA: Record<RutaAjuste, string> = {
 };
 
 type Props = { cotizacionId?: string; facturaId?: string };
+
+// Los ítems agregados o eliminados se deducen de los snapshots: el ajuste no guarda esa lista aparte.
+function cambiosDeItems(a: AjusteCotizacion): string | null {
+  const antes = new Set(a.itemsAnteriores.map((i) => i.id));
+  const despues = new Set(a.itemsNuevos.map((i) => i.id));
+  const agregados = [...despues].filter((id) => !antes.has(id)).length;
+  const eliminados = [...antes].filter((id) => !despues.has(id)).length;
+  const partes = [
+    agregados > 0 ? `+${agregados} ítem${agregados === 1 ? '' : 's'}` : null,
+    eliminados > 0 ? `−${eliminados} ítem${eliminados === 1 ? '' : 's'}` : null,
+  ].filter(Boolean);
+  return partes.length > 0 ? partes.join(' · ') : null;
+}
 
 function EnlaceFiscal({ ajuste }: { ajuste: AjusteCotizacion }) {
   const linkCls = 'text-xs text-accent hover:underline';
@@ -76,7 +90,10 @@ export function HistorialAjustesCard({ cotizacionId, facturaId }: Props) {
                 <td className="px-4 py-2 text-right font-mono text-xs">
                   {formatCurrency(a.totalAnterior)} → {formatCurrency(a.totalNuevo)}
                 </td>
-                <td className="px-4 py-2 text-right font-mono">{formatCurrency(a.diferencia)}</td>
+                <td className="px-4 py-2 text-right">
+                  <div className={`font-mono ${diferenciaFirmada(a.diferencia).clase}`}>{diferenciaFirmada(a.diferencia).texto}</div>
+                  {cambiosDeItems(a) && <div className="text-2xs text-tx-3">{cambiosDeItems(a)}</div>}
+                </td>
                 <td className="px-4 py-2"><EnlaceFiscal ajuste={a} /></td>
               </tr>
             ))}

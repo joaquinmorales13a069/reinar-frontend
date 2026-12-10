@@ -5,29 +5,25 @@ import { Icon } from '@/components/ui/Icon';
 import { Badge } from '@/components/ui/Badge';
 import { Spinner } from '@/components/ui/Spinner';
 import { useConsumibles } from '@/hooks/use-consumibles';
-import { useAgregarItemCotizacion } from '@/hooks/use-cotizaciones';
+import { useEnviarItem } from './useEnviarItem';
 import { formatCurrency } from '@/lib/utils';
 import type { Consumible } from '@/types/api';
 import type { TabChildProps } from './index';
 
-export function TabConsumible({ cotizacionId, onAdded }: TabChildProps) {
+export function TabConsumible(props: TabChildProps) {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Consumible | null>(null);
   const [cantidadUnidades, setCantidadUnidades] = useState(1);
 
   const consQ = useConsumibles({ search: search || undefined, activo: true });
-  const agregar = useAgregarItemCotizacion();
+  const agregar = useEnviarItem(props);
 
   const sinStock = selected ? selected.stockActual === 0 : false;
   const excedeStock = selected ? cantidadUnidades > selected.stockActual : false;
 
   async function confirmar() {
     if (!selected || excedeStock || sinStock) return;
-    await agregar.mutateAsync({
-      id: cotizacionId,
-      data: { tipo: 'CONSUMIBLE', consumibleId: selected.id, cantidadUnidades },
-    });
-    onAdded();
+    await agregar.enviar({ tipo: 'CONSUMIBLE', consumibleId: selected.id, cantidadUnidades }, selected.nombre);
   }
 
   return (

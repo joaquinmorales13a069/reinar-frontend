@@ -1,5 +1,6 @@
 'use client';
 
+import Decimal from 'decimal.js';
 import { Icon } from '@/components/ui/Icon';
 import { Spinner } from '@/components/ui/Spinner';
 import { formatCurrency } from '@/lib/utils';
@@ -12,14 +13,27 @@ export type EstadoPreview =
   | { tipo: 'ok'; preview: PreviewAjuste }
   | { tipo: 'error'; code: string | null; message: string };
 
+// El backend manda diferencia = total anterior − total nuevo: positiva es una rebaja, negativa un aumento.
+export function diferenciaFirmada(diferencia: string): { texto: string; clase: string } {
+  const d = new Decimal(diferencia);
+  if (d.gt(0)) return { texto: `−${formatCurrency(d.toFixed(2))}`, clase: 'text-ok' };
+  if (d.lt(0)) return { texto: `+${formatCurrency(d.abs().toFixed(2))}`, clase: 'text-warn' };
+  return { texto: formatCurrency('0.00'), clase: 'text-tx-2' };
+}
+
 export function textoRuta(p: PreviewAjuste): string {
   const control = p.dte?.controlNumber ?? '—';
+  const reduce = new Decimal(p.diferencia).gt(0);
   switch (p.ruta) {
     case 'SIN_FACTURA':
       return 'La cotización se actualizará. Aún no tiene factura.';
     case 'SIN_DTE':
       return 'Se actualizarán la cotización y la factura. No hay DTE emitido.';
     case 'REEMISION_O_NOTA_CREDITO':
+      // Sin nota de débito, un aumento solo se respalda re-emitiendo: si Hacienda no deja anular, el ajuste no se aplica.
+      if (!reduce) {
+        return `Se intentará anular el DTE ${control} y emitir uno nuevo por ${formatCurrency(p.totalNuevo)}. Si Hacienda ya no permite anularlo, el ajuste se cancelará sin cambios.`;
+      }
       return `Se intentará anular el DTE ${control} y emitir uno nuevo por ${formatCurrency(p.totalNuevo)}. Si Hacienda ya no permite anularlo, se emitirá una nota de crédito por ${formatCurrency(p.diferencia)}.`;
     case 'NOTA_CREDITO':
       return `Se emitirá una nota de crédito por ${formatCurrency(p.diferencia)} sobre el DTE ${control}.`;
@@ -46,7 +60,7 @@ export function AjustePreviewPanel({ estado, destino, onDestinoChange }: Props) 
         <p className="text-sm text-tx-3">Corregí los ítems y las fechas para calcular el ajuste.</p>
       )}
       {estado.tipo === 'sin-cambios' && (
-        <p className="text-sm text-tx-3">Modificá al menos un ítem para calcular el ajuste.</p>
+        <p className="text-sm text-tx-3">Modificá, agregá o eliminá al menos un ítem, o cambiá las fechas, para calcular el ajuste.</p>
       )}
       {estado.tipo === 'cargando' && (
         <div className="flex justify-center py-4"><Spinner /></div>
@@ -85,7 +99,7 @@ function Resultado({
         </div>
         <div className="flex justify-between border-t border-bd pt-1.5">
           <dt className="text-tx-3">Diferencia</dt>
-          <dd className="font-mono text-ok">−{formatCurrency(preview.diferencia)}</dd>
+          <dd className={`font-mono ${diferenciaFirmada(preview.diferencia).clase}`}>{diferenciaFirmada(preview.diferencia).texto}</dd>
         </div>
       </dl>
 

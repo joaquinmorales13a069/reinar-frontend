@@ -5,7 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Badge } from '@/components/ui/Badge';
 import { Spinner } from '@/components/ui/Spinner';
 import { useEquipos } from '@/hooks/use-equipos';
-import { useAgregarItemCotizacion } from '@/hooks/use-cotizaciones';
+import { useEnviarItem } from './useEnviarItem';
 import { formatCurrency } from '@/lib/utils';
 import { ESTADO_LABELS } from '@/lib/equipos';
 import type { Equipo, PeriodoItem } from '@/types/api';
@@ -18,7 +18,7 @@ const PERIODOS: { value: Exclude<PeriodoItem, 'CUSTOM' | 'QUINCENA'>; label: str
   { value: 'MES',    label: 'Mes' },
 ];
 
-export function TabEquipo({ cotizacionId, onAdded }: TabChildProps) {
+export function TabEquipo(props: TabChildProps) {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Equipo | null>(null);
   const [periodo, setPeriodo] = useState<Exclude<PeriodoItem, 'CUSTOM' | 'QUINCENA'>>('DIA');
@@ -27,7 +27,7 @@ export function TabEquipo({ cotizacionId, onAdded }: TabChildProps) {
   // Sin apartado: cualquier equipo puede agregarse a varias cotizaciones; la
   // disponibilidad real se valida al aprobar. Mostramos su estado como indicador.
   const equiposQ = useEquipos({ search: search || undefined, limit: 20 });
-  const agregar = useAgregarItemCotizacion();
+  const agregar = useEnviarItem(props);
 
   const isMutating = agregar.isPending;
 
@@ -35,11 +35,7 @@ export function TabEquipo({ cotizacionId, onAdded }: TabChildProps) {
   // agregan lineas separadas, por eso aqui no hay input de unidades.
   async function confirmar() {
     if (!selected) return;
-    await agregar.mutateAsync({
-      id: cotizacionId,
-      data: { tipo: 'EQUIPO', equipoId: selected.id, periodo, cantidadDias },
-    });
-    onAdded();
+    await agregar.enviar({ tipo: 'EQUIPO', equipoId: selected.id, periodo, cantidadDias }, selected.nombre);
   }
 
   return (

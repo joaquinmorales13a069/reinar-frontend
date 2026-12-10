@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import type { IconName } from '@/components/ui/Icon';
+import type { AgregarItemDto } from '@/types/api';
 import { TabEquipo } from './TabEquipo';
 import { TabHerramienta } from './TabHerramienta';
 import { TabServicio } from './TabServicio';
@@ -21,12 +22,16 @@ const TABS: { id: TabId; label: string; icon: IconName }[] = [
   { id: 'CUSTOM',        label: 'Personalizado', icon: 'edit' },
 ];
 
-type Props = { cotizacionId: string; onClose: () => void };
+type Props = {
+  cotizacionId: string;
+  onClose: () => void;
+  onAgregarLocal?: (dto: AgregarItemDto, descripcion: string) => void;
+};
 
-export function AgregarItemModal({ cotizacionId, onClose }: Props) {
+export function AgregarItemModal({ cotizacionId, onClose, onAgregarLocal }: Props) {
   const [tab, setTab] = useState<TabId>('EQUIPO');
 
-  const childProps = { cotizacionId, onAdded: onClose };
+  const childProps = { cotizacionId, onAdded: onClose, onAgregarLocal };
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
@@ -73,4 +78,8 @@ export function AgregarItemModal({ cotizacionId, onClose }: Props) {
   );
 }
 
-export type TabChildProps = { cotizacionId: string; onAdded: () => void };
+export type TabChildProps = {
+  cotizacionId: string;
+  onAdded: () => void;
+  onAgregarLocal?: (dto: AgregarItemDto, descripcion: string) => void;
+};

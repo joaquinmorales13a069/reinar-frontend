@@ -4,26 +4,22 @@ import { useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Spinner } from '@/components/ui/Spinner';
 import { useServicios } from '@/hooks/use-servicios';
-import { useAgregarItemCotizacion } from '@/hooks/use-cotizaciones';
+import { useEnviarItem } from './useEnviarItem';
 import { formatCurrency } from '@/lib/utils';
 import type { Servicio } from '@/types/api';
 import type { TabChildProps } from './index';
 
-export function TabServicio({ cotizacionId, onAdded }: TabChildProps) {
+export function TabServicio(props: TabChildProps) {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Servicio | null>(null);
   const [cantidadUnidades, setCantidadUnidades] = useState(1);
 
   const serviciosQ = useServicios({ search: search || undefined, activo: true });
-  const agregar = useAgregarItemCotizacion();
+  const agregar = useEnviarItem(props);
 
   async function confirmar() {
     if (!selected) return;
-    await agregar.mutateAsync({
-      id: cotizacionId,
-      data: { tipo: 'SERVICIO', servicioId: selected.id, cantidadUnidades },
-    });
-    onAdded();
+    await agregar.enviar({ tipo: 'SERVICIO', servicioId: selected.id, cantidadUnidades }, selected.nombre);
   }
 
   return (

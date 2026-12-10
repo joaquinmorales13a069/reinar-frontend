@@ -49,7 +49,7 @@ export default function ActasPage() {
       <FilterBar
         search={search}
         onSearch={(v) => { setSearch(v); setPage(1); }}
-        placeholder="Buscar por número, factura, cliente…"
+        placeholder="Buscar por folio, número, factura, cliente…"
         chips={ESTADOS.map(e => ({
           label: e,
           active: estado === e,
