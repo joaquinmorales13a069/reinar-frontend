@@ -28,10 +28,12 @@ export function ActaTablaListado({ actas }: { actas: ActaListItem[] }) {
         <tbody>
           {actas.map((a) => (
             <tr key={a.id} className="border-t border-bd hover:bg-bg-sunken transition-colors">
+              {/* Logística identifica las actas por el folio del talonario físico; el consecutivo del sistema queda como referencia. */}
               <td className="px-3 py-2">
                 <Link href={`/actas/${a.id}`} className="font-mono font-medium text-tx hover:text-accent">
-                  {a.numeroActa}
+                  {a.numeroActaFisico ?? <span className="font-sans font-normal text-tx-3">Sin folio</span>}
                 </Link>
+                <div className="text-2xs text-tx-3 font-mono">{a.numeroActa}</div>
               </td>
               <td className="px-3 py-2 font-mono text-xs text-tx-2">
                 <Link href={`/cotizaciones/${a.cotizacion.id}`} className="hover:text-accent">
