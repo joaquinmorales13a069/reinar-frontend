@@ -11,15 +11,19 @@ import { Icon } from '@/components/ui/Icon';
 import { FormSection } from '@/components/ui/FormSection';
 import { Spinner } from '@/components/ui/Spinner';
 import { ConfirmRow } from '@/components/ui/ConfirmRow';
+import { Badge } from '@/components/ui/Badge';
 import {
   AjustePreviewPanel,
   LABEL_DESTINO,
+  diferenciaFirmada,
   textoRuta,
   type EstadoPreview,
 } from '@/components/cotizaciones/ajuste/AjustePreviewPanel';
+import { AgregarItemModal } from '@/components/cotizaciones/wizard/AgregarItemModal';
 import { usePreviewAjuste, useAplicarAjuste } from '@/hooks/use-ajustes';
 import { fechaSVToIso, formatCurrency } from '@/lib/utils';
 import type {
+  AgregarItemDto,
   AjusteInput,
   Cotizacion,
   CotizacionItem,
@@ -50,8 +54,10 @@ const enteroPositivo = z
   .int('Debe ser un número entero')
   .min(1, 'Mínimo 1');
 
-// Espeja ajusteSchema del backend; las unidades máximas dependen de cada ítem original, por eso el schema se arma por cotización.
-function crearAjusteSchema(unidadesOriginales: Map<string, number>) {
+type Tope = { max: number; motivo: 'ya despachado' | 'renovación' };
+
+// Espeja ajusteSchema del backend; solo los ítems ya despachados o renovados tienen tope de unidades, por eso el schema se arma por cotización.
+function crearAjusteSchema(topes: Map<string, Tope>) {
   return z
     .object({
       items: z.array(
@@ -78,12 +84,12 @@ function crearAjusteSchema(unidadesOriginales: Map<string, number>) {
     })
     .superRefine((data, ctx) => {
       data.items.forEach((it, i) => {
-        const max = unidadesOriginales.get(it.id);
-        if (max !== undefined && it.cantidadUnidades > max) {
+        const tope = topes.get(it.id);
+        if (tope && it.cantidadUnidades > tope.max) {
           ctx.addIssue({
             code: 'custom',
             path: ['items', i, 'cantidadUnidades'],
-            message: `Máximo ${max} (no se pueden aumentar unidades)`,
+            message: `Máximo ${tope.max} (${tope.motivo})`,
           });
         }
       });
@@ -117,13 +123,47 @@ function itemCambio(orig: CotizacionItem, it: ItemForm): boolean {
   );
 }
 
+// Ítem agregado en el borrador: los campos editables viven como texto para validar lo que el usuario escribe.
+type Agregado = { key: string; dto: AgregarItemDto; descripcion: string; unidades: string; dias: string; tarifa: string };
+
+const ENTERO_POSITIVO = /^[1-9]\d*$/;
+const DECIMAL_2 = /^\d+(\.\d{1,2})?$/;
+
+function unidadesFijasNuevo(dto: AgregarItemDto) {
+  return dto.tipo === 'EQUIPO';
+}
+function diasFijosNuevo(dto: AgregarItemDto) {
+  return dto.tipo === 'SERVICIO' || dto.tipo === 'CONSUMIBLE';
+}
+
+// Tarifa vacía = la del catálogo; el CUSTOM no tiene catálogo y la necesita siempre.
+function agregadoValido(a: Agregado): boolean {
+  const tarifaOk = a.tarifa === ''
+    ? a.dto.tipo !== 'CUSTOM'
+    : DECIMAL_2.test(a.tarifa) && /[1-9]/.test(a.tarifa);
+  return ENTERO_POSITIVO.test(a.unidades) && ENTERO_POSITIVO.test(a.dias) && tarifaOk;
+}
+
+function dtoDeAgregado(a: Agregado): AgregarItemDto {
+  const dto = { ...a.dto } as AgregarItemDto & { cantidadUnidades?: number; cantidadDias?: number; tarifaCustom?: string };
+  if (!unidadesFijasNuevo(a.dto)) dto.cantidadUnidades = Number(a.unidades);
+  if (!diasFijosNuevo(a.dto)) dto.cantidadDias = Number(a.dias);
+  if (a.tarifa === '') delete dto.tarifaCustom;
+  else dto.tarifaCustom = new Decimal(a.tarifa).toFixed(2);
+  return dto as AgregarItemDto;
+}
+
 // Solo se envían los ítems modificados: el backend recalcula el subtotal de lo que recibe y un ítem intacto podría variar por redondeo.
 function construirInput(
   originales: Map<string, CotizacionItem>,
   data: FormValues,
+  eliminados: Set<string>,
+  agregados: Agregado[],
+  fechasDefault: { inicio: string; fin: string },
 ): Omit<AjusteInput, 'motivo' | 'destinoExcedente'> | null {
   const items: ItemAjusteInput[] = data.items
     .filter((it) => {
+      if (eliminados.has(it.id)) return false;
       const orig = originales.get(it.id);
       return orig ? itemCambio(orig, it) : false;
     })
@@ -135,12 +175,21 @@ function construirInput(
       periodoCustomLabel: labelCustomNormalizado(it.periodo, it.periodoCustomLabel),
       tarifaAplicada: new Decimal(it.tarifaAplicada).toFixed(2),
     }));
-  if (items.length === 0) return null;
+  const fechasCambian = data.periodoRentaInicio !== fechasDefault.inicio || data.periodoRentaFin !== fechasDefault.fin;
+  if (items.length === 0 && eliminados.size === 0 && agregados.length === 0 && !fechasCambian) return null;
   return {
     periodoRentaInicio: fechaSVToIso(data.periodoRentaInicio),
     periodoRentaFin: fechaSVToIso(data.periodoRentaFin),
     items,
+    itemsEliminados: [...eliminados],
+    itemsAgregados: agregados.map(dtoDeAgregado),
   };
+}
+
+function motivoNoEliminable(it: CotizacionItem): string | null {
+  if (it.despachado) return 'Ya despachado: devolvelo con un acta de recepción';
+  if (it.cotizacionItemOrigenId) return 'Ítem de renovación: no se puede eliminar';
+  return null;
 }
 
 function extraerError(err: unknown): { code: string | null; message: string } {
@@ -200,10 +249,57 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
     () => new Map(itemsAjustables.map((it) => [it.id, it])),
     [itemsAjustables],
   );
-  const schema = useMemo(
-    () => crearAjusteSchema(new Map(itemsAjustables.map((it) => [it.id, it.cantidadUnidades]))),
-    [itemsAjustables],
-  );
+  const schema = useMemo(() => {
+    const topes = new Map<string, Tope>();
+    for (const it of itemsAjustables) {
+      if (it.despachado) topes.set(it.id, { max: it.cantidadUnidades, motivo: 'ya despachado' });
+      else if (it.cotizacionItemOrigenId) topes.set(it.id, { max: it.cantidadUnidades, motivo: 'renovación' });
+    }
+    return crearAjusteSchema(topes);
+  }, [itemsAjustables]);
+  // El cuerpo carga el precio; sus piezas se listan debajo como referencia de lo que mueve en inventario.
+  const piezasPorCuerpo = useMemo(() => {
+    const m = new Map<string, CotizacionItem[]>();
+    for (const it of cotizacion.items) {
+      if (!it.cuerpoItemPadreId) continue;
+      m.set(it.cuerpoItemPadreId, [...(m.get(it.cuerpoItemPadreId) ?? []), it]);
+    }
+    return m;
+  }, [cotizacion.items]);
+
+  const [eliminados, setEliminados] = useState<Set<string>>(() => new Set());
+  const [agregados, setAgregados] = useState<Agregado[]>([]);
+  const [modalAbierto, setModalAbierto] = useState(false);
+  const siguienteClave = useRef(0);
+
+  function alternarEliminado(id: string) {
+    setEliminados((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function agregarLocal(dto: AgregarItemDto, descripcion: string) {
+    const d = dto as AgregarItemDto & { cantidadUnidades?: number; cantidadDias?: number; tarifaCustom?: string };
+    siguienteClave.current += 1;
+    setAgregados((prev) => [
+      ...prev,
+      {
+        key: `local-${siguienteClave.current}`,
+        dto,
+        descripcion,
+        unidades: String(d.cantidadUnidades ?? 1),
+        dias: String(d.cantidadDias ?? 1),
+        tarifa: d.tarifaCustom ?? '',
+      },
+    ]);
+  }
+
+  function editarAgregado(key: string, campo: 'unidades' | 'dias' | 'tarifa', valor: string) {
+    setAgregados((prev) => prev.map((a) => (a.key === key ? { ...a, [campo]: valor } : a)));
+  }
 
   const { register, handleSubmit, control, setValue, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -226,8 +322,12 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
 
   const valores = useWatch({ control });
   const parseado = schema.safeParse({ ...valores, motivo: MOTIVO_PREVIEW });
-  const input = parseado.success ? construirInput(originales, parseado.data) : null;
-  const sinCambios = parseado.success && input === null;
+  const agregadosValidos = agregados.every(agregadoValido);
+  const valido = parseado.success && agregadosValidos;
+  const input = parseado.success && agregadosValidos
+    ? construirInput(originales, parseado.data, eliminados, agregados, { inicio: fechaInicioDefault, fin: fechaFinDefault })
+    : null;
+  const sinCambios = valido && input === null;
   // La clave serializada evita disparar la preview si el usuario solo cambió el destino del excedente.
   const claveInput = input ? JSON.stringify(input) : null;
   const destino: DestinoExcedente = valores.destinoExcedente ?? 'DEVOLUCION';
@@ -259,7 +359,7 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
   }, [claveInput, calcularPreview]);
 
   let estadoPreview: EstadoPreview;
-  if (!parseado.success) estadoPreview = { tipo: 'invalido' };
+  if (!valido) estadoPreview = { tipo: 'invalido' };
   else if (sinCambios) estadoPreview = { tipo: 'sin-cambios' };
   else if (!resultado || resultado.clave !== claveInput) estadoPreview = { tipo: 'cargando' };
   else if (resultado.ok) estadoPreview = { tipo: 'ok', preview: resultado.data };
@@ -269,6 +369,15 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
   const puedeConfirmar = !!previewVigente && !!input && !aplicar.isPending;
   const confirmando = !!previewVigente && claveConfirmando !== null && claveConfirmando === claveInput;
   const motivoActual = (valores.motivo ?? '').trim();
+  const resumenItems = input
+    ? [
+        input.items.length > 0 ? `${input.items.length} editado${input.items.length === 1 ? '' : 's'}` : null,
+        agregados.length > 0 ? `${agregados.length} agregado${agregados.length === 1 ? '' : 's'}` : null,
+        eliminados.size > 0 ? `${eliminados.size} eliminado${eliminados.size === 1 ? '' : 's'}` : null,
+      ].filter(Boolean).join(' · ')
+    : '';
+  // La preview identifica los ítems nuevos por su posición en itemsAgregados, no por la clave local del borrador.
+  const previewNuevo = (i: number) => previewVigente?.itemsNuevos.find((n) => n.clave === `nuevo-${i}`);
 
   async function confirmar(motivo: string) {
     // ConfirmRow no tiene estado deshabilitado y handleSubmit valida de forma asíncrona: el ref frena el doble clic antes de que isPending cambie.
@@ -307,28 +416,39 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
                   <th className="text-left px-2 py-2 font-medium w-20">Cantidad</th>
                   <th className="text-left px-2 py-2 font-medium w-36">Periodo</th>
                   <th className="text-left px-2 py-2 font-medium w-28">Tarifa</th>
+                  <th className="px-2 py-2 w-10" aria-label="Acciones" />
                 </tr>
               </thead>
               <tbody>
                 {itemsAjustables.map((orig, i) => {
                   const errIt = errors.items?.[i];
                   const periodo = valores.items?.[i]?.periodo ?? orig.periodo;
-                  // Mismas reglas que el backend: EQUIPO siempre 1 unidad, la cantidad de cuerpos no se ajusta; SERVICIO y CONSUMIBLE no se rentan por días.
-                  const unidadesFijas = orig.tipo === 'EQUIPO' || orig.tipo === 'CUERPO_ANDAMIO';
-                  const diasFijos = orig.tipo === 'SERVICIO' || orig.tipo === 'CONSUMIBLE';
+                  const eliminado = eliminados.has(orig.id);
+                  const noEliminable = motivoNoEliminable(orig);
+                  const piezas = piezasPorCuerpo.get(orig.id) ?? [];
+                  // Mismas reglas que el backend: EQUIPO siempre 1 unidad, los cuerpos ya despachados o renovados no cambian de cantidad; SERVICIO y CONSUMIBLE no se rentan por días.
+                  const unidadesFijas = eliminado || orig.tipo === 'EQUIPO'
+                    || (orig.tipo === 'CUERPO_ANDAMIO' && (!!orig.despachado || !!orig.cotizacionItemOrigenId));
+                  const diasFijos = eliminado || orig.tipo === 'SERVICIO' || orig.tipo === 'CONSUMIBLE';
+                  const tope = orig.despachado || orig.cotizacionItemOrigenId ? orig.cantidadUnidades : undefined;
                   return (
-                    <tr key={orig.id} className="border-t border-bd align-top">
+                    <tr key={orig.id} className={`border-t border-bd align-top ${eliminado ? 'opacity-60' : ''}`}>
                       <td className="px-2 py-2">
-                        <div className="font-medium text-tx">{orig.descripcion}</div>
+                        <div className={`font-medium text-tx ${eliminado ? 'line-through' : ''}`}>{orig.descripcion}</div>
                         <div className="text-2xs text-tx-3 mt-0.5">
-                          Original: {orig.cantidadUnidades} u. × {orig.cantidadDias} · {formatCurrency(orig.subtotal)}
+                          {eliminado ? 'Se eliminará' : `Original: ${orig.cantidadUnidades} u. × ${orig.cantidadDias} · ${formatCurrency(orig.subtotal)}`}
                         </div>
+                        {piezas.length > 0 && (
+                          <div className="text-2xs text-tx-3 mt-0.5">
+                            Piezas: {piezas.map((p) => `${p.descripcion} ×${p.cantidadUnidades}`).join(' · ')}
+                          </div>
+                        )}
                       </td>
                       <td className="px-2 py-2">
                         <input
                           type="number"
                           min={1}
-                          max={orig.cantidadUnidades}
+                          max={tope}
                           step={1}
                           // readOnly y no disabled: RHF descarta el valor de los campos disabled y el ítem llegaría sin unidades.
                           readOnly={unidadesFijas}
@@ -381,6 +501,7 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
                         <input
                           type="text"
                           inputMode="decimal"
+                          readOnly={eliminado}
                           {...register(`items.${i}.tarifaAplicada`)}
                           onBeforeInput={(e) => {
                             const data = (e.nativeEvent as InputEvent).data;
@@ -392,12 +513,115 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
                           <p className="text-xs text-danger mt-1">{errIt.tarifaAplicada.message}</p>
                         )}
                       </td>
+                      <td className="px-2 py-2 text-right">
+                        {eliminado ? (
+                          <button
+                            type="button"
+                            onClick={() => alternarEliminado(orig.id)}
+                            className="text-xs text-accent hover:underline whitespace-nowrap"
+                          >
+                            Deshacer
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => alternarEliminado(orig.id)}
+                            disabled={!!noEliminable}
+                            title={noEliminable ?? 'Eliminar ítem'}
+                            aria-label={`Eliminar ${orig.descripcion}`}
+                            className="inline-flex items-center justify-center w-7 h-7 rounded text-tx-3 hover:bg-bg-sunken hover:text-danger disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-tx-3"
+                          >
+                            <Icon name="x" size={13} />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {agregados.map((a, i) => {
+                  const nuevo = previewNuevo(i);
+                  const unidadesFijas = unidadesFijasNuevo(a.dto);
+                  const diasFijos = diasFijosNuevo(a.dto);
+                  const periodo = 'periodo' in a.dto ? a.dto.periodo : undefined;
+                  return (
+                    <tr key={a.key} className="border-t border-bd align-top bg-accent-soft/40">
+                      <td className="px-2 py-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-medium text-tx">{a.descripcion}</span>
+                          <Badge status="Nuevo" kind="accent" />
+                        </div>
+                        <div className="text-2xs text-tx-3 mt-0.5">
+                          {nuevo ? `Subtotal ${formatCurrency(nuevo.subtotal)}` : 'Subtotal al calcular la vista previa'}
+                        </div>
+                      </td>
+                      <td className="px-2 py-2">
+                        <input
+                          type="number"
+                          min={1}
+                          step={1}
+                          readOnly={unidadesFijas}
+                          aria-disabled={unidadesFijas}
+                          value={a.unidades}
+                          onChange={(e) => editarAgregado(a.key, 'unidades', e.target.value)}
+                          className={`${inputBase} font-mono ${unidadesFijas ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        />
+                        {!ENTERO_POSITIVO.test(a.unidades) && <p className="text-xs text-danger mt-1">Mínimo 1</p>}
+                      </td>
+                      <td className="px-2 py-2">
+                        <input
+                          type="number"
+                          min={1}
+                          step={1}
+                          readOnly={diasFijos}
+                          aria-disabled={diasFijos}
+                          value={a.dias}
+                          onChange={(e) => editarAgregado(a.key, 'dias', e.target.value)}
+                          className={`${inputBase} font-mono ${diasFijos ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        />
+                        {!ENTERO_POSITIVO.test(a.dias) && <p className="text-xs text-danger mt-1">Mínimo 1</p>}
+                      </td>
+                      <td className="px-2 py-2">
+                        <span className="block px-2 py-1.5 text-xs text-tx-2">
+                          {periodo ? (PERIODOS.find((p) => p.value === periodo)?.label ?? periodo) : '—'}
+                        </span>
+                      </td>
+                      <td className="px-2 py-2">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={a.tarifa}
+                          placeholder={nuevo?.tarifaAplicada ?? 'Catálogo'}
+                          onChange={(e) => editarAgregado(a.key, 'tarifa', e.target.value)}
+                          className={`${inputBase} font-mono`}
+                        />
+                        {!agregadoValido(a) && (a.tarifa !== '' || a.dto.tipo === 'CUSTOM') && (
+                          <p className="text-xs text-danger mt-1">Usa el formato 0.00, mayor a 0</p>
+                        )}
+                      </td>
+                      <td className="px-2 py-2 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setAgregados((prev) => prev.filter((x) => x.key !== a.key))}
+                          title="Quitar ítem nuevo"
+                          aria-label={`Quitar ${a.descripcion}`}
+                          className="inline-flex items-center justify-center w-7 h-7 rounded text-tx-3 hover:bg-bg-sunken hover:text-danger"
+                        >
+                          <Icon name="x" size={13} />
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
+          <button
+            type="button"
+            onClick={() => setModalAbierto(true)}
+            className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm border border-bd text-tx-2 hover:bg-bg-sunken hover:text-tx"
+          >
+            <Icon name="plus" size={13} /> Agregar ítem
+          </button>
         </FormSection>
 
         <FormSection title="Periodo de renta y motivo">
@@ -462,8 +686,9 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
                   <span className="block">
                     Total <span className="font-mono">{formatCurrency(previewVigente.totalAnterior)}</span> →{' '}
                     <span className="font-mono font-semibold">{formatCurrency(previewVigente.totalNuevo)}</span>{' '}
-                    (<span className="font-mono text-ok">−{formatCurrency(previewVigente.diferencia)}</span>)
+                    (<span className={`font-mono ${diferenciaFirmada(previewVigente.diferencia).clase}`}>{diferenciaFirmada(previewVigente.diferencia).texto}</span>)
                   </span>
+                  {resumenItems && <span className="block">Ítems: {resumenItems}</span>}
                   {previewVigente.excedenteEstimado && (
                     <span className="block">
                       Excedente <span className="font-mono">{formatCurrency(previewVigente.excedenteEstimado)}</span>:{' '}
@@ -478,6 +703,14 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
             />
           )}
         </div>
+      )}
+
+      {modalAbierto && (
+        <AgregarItemModal
+          cotizacionId={cotizacion.id}
+          onClose={() => setModalAbierto(false)}
+          onAgregarLocal={agregarLocal}
+        />
       )}
     </form>
   );
