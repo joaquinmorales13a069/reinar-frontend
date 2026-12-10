@@ -5,7 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Spinner } from '@/components/ui/Spinner';
 import { Badge } from '@/components/ui/Badge';
 import { usePiezas, useCuerpos } from '@/hooks/use-andamios';
-import { useAgregarItemCotizacion } from '@/hooks/use-cotizaciones';
+import { useEnviarItem } from './useEnviarItem';
 import { formatCurrency } from '@/lib/utils';
 import type { PiezaTipo, CuerpoTipo, PeriodoItem } from '@/types/api';
 import type { TabChildProps } from './index';
@@ -19,7 +19,7 @@ const PERIODOS: { value: Exclude<PeriodoItem, 'CUSTOM' | 'QUINCENA'>; label: str
 
 type Modo = 'pieza' | 'cuerpo';
 
-export function TabAndamio({ cotizacionId, onAdded }: TabChildProps) {
+export function TabAndamio(props: TabChildProps) {
   const [modo, setModo] = useState<Modo>('pieza');
   const [periodo, setPeriodo] = useState<Exclude<PeriodoItem, 'CUSTOM' | 'QUINCENA'>>('DIA');
   const [cantidadUnidades, setCantidadUnidades] = useState(1);
@@ -29,7 +29,7 @@ export function TabAndamio({ cotizacionId, onAdded }: TabChildProps) {
 
   const piezasQ = usePiezas({});
   const cuerposQ = useCuerpos({});
-  const agregar = useAgregarItemCotizacion();
+  const agregar = useEnviarItem(props);
 
   function tarifaPorTramo(p: PiezaTipo | CuerpoTipo, per: Exclude<PeriodoItem, 'CUSTOM' | 'QUINCENA'>): string {
     if (per === 'DIA') return p.tarifaDia;
@@ -39,33 +39,25 @@ export function TabAndamio({ cotizacionId, onAdded }: TabChildProps) {
 
   async function confirmarPieza() {
     if (!piezaSel) return;
-    await agregar.mutateAsync({
-      id: cotizacionId,
-      data: {
-        tipo: 'PIEZA_ANDAMIO',
-        piezaTipoId: piezaSel.id,
-        cantidadUnidades,
-        cantidadDias,
-        periodo,
-      },
-    });
-    onAdded();
+    await agregar.enviar({
+      tipo: 'PIEZA_ANDAMIO',
+      piezaTipoId: piezaSel.id,
+      cantidadUnidades,
+      cantidadDias,
+      periodo,
+    }, piezaSel.nombre);
   }
 
   // El servidor crea el cuerpo con su tarifa y las piezas hijas en una sola transacción.
   async function confirmarCuerpo() {
     if (!cuerpoSel) return;
-    await agregar.mutateAsync({
-      id: cotizacionId,
-      data: {
-        tipo: 'CUERPO_ANDAMIO',
-        cuerpoTipoId: cuerpoSel.id,
-        cantidadUnidades,
-        cantidadDias,
-        periodo,
-      },
-    });
-    onAdded();
+    await agregar.enviar({
+      tipo: 'CUERPO_ANDAMIO',
+      cuerpoTipoId: cuerpoSel.id,
+      cantidadUnidades,
+      cantidadDias,
+      periodo,
+    }, cuerpoSel.nombre);
   }
 
   return (

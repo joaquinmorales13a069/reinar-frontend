@@ -800,6 +800,8 @@ export type CotizacionItem = {
   cuerpoItemPadreId: string | null;
   // Renovación: ítem de la cotización anterior que este renueva. null = inventario nuevo.
   cotizacionItemOrigenId: string | null;
+  // Ya salió en un acta (o lo renovó otra cotización): el ajuste no puede eliminarlo ni subirle unidades.
+  despachado?: boolean;
   // Solo viene en GET /cotizaciones/:id; otras respuestas con items no lo incluyen.
   equipo?: { id: string; codigo: string; nombre: string; estado: EstadoEquipo } | null;
 };
@@ -2202,11 +2204,15 @@ export type AjusteInput = {
   periodoRentaInicio: string;
   periodoRentaFin: string;
   items: ItemAjusteInput[];
+  itemsEliminados?: string[];
+  itemsAgregados?: AgregarItemDto[];
   destinoExcedente?: DestinoExcedente;
 };
 
 export type ItemSnapshot = {
-  id: string;
+  // null + clave solo en la preview, para ítems agregados que aún no existen.
+  id: string | null;
+  clave?: string;
   descripcion: string;
   cantidadUnidades: number;
   cantidadDias: number;

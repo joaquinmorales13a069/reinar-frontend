@@ -5,7 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Badge } from '@/components/ui/Badge';
 import { Spinner } from '@/components/ui/Spinner';
 import { useHerramientaTipos } from '@/hooks/use-herramientas';
-import { useAgregarItemCotizacion } from '@/hooks/use-cotizaciones';
+import { useEnviarItem } from './useEnviarItem';
 import { formatCurrency } from '@/lib/utils';
 import type { HerramientaTipo, PeriodoItem } from '@/types/api';
 import type { TabChildProps } from './index';
@@ -20,7 +20,7 @@ const PERIODOS: { value: Exclude<PeriodoItem, 'CUSTOM' | 'QUINCENA'>; label: str
 // El backend asigna las unidades automáticamente; el usuario solo elige el tipo
 // y cuántas necesita. No hay tope de cantidad al cotizar: la disponibilidad real
 // se valida al aprobar la cotización, no al agregarla.
-export function TabHerramienta({ cotizacionId, onAdded }: TabChildProps) {
+export function TabHerramienta(props: TabChildProps) {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<HerramientaTipo | null>(null);
   const [periodo, setPeriodo] = useState<Exclude<PeriodoItem, 'CUSTOM' | 'QUINCENA'>>('DIA');
@@ -28,21 +28,17 @@ export function TabHerramienta({ cotizacionId, onAdded }: TabChildProps) {
   const [cantidadDias, setCantidadDias] = useState(1);
 
   const herrQ = useHerramientaTipos({ search: search || undefined, activo: true });
-  const agregar = useAgregarItemCotizacion();
+  const agregar = useEnviarItem(props);
 
   async function confirmar() {
     if (!selected || cantidadUnidades < 1) return;
-    await agregar.mutateAsync({
-      id: cotizacionId,
-      data: {
-        tipo: 'HERRAMIENTA',
-        herramientaTipoId: selected.id,
-        cantidadUnidades,
-        cantidadDias,
-        periodo,
-      },
-    });
-    onAdded();
+    await agregar.enviar({
+      tipo: 'HERRAMIENTA',
+      herramientaTipoId: selected.id,
+      cantidadUnidades,
+      cantidadDias,
+      periodo,
+    }, selected.nombre);
   }
 
   return (

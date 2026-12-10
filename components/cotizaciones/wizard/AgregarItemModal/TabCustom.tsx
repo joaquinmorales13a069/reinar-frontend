@@ -3,12 +3,12 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Icon } from '@/components/ui/Icon';
-import { useAgregarItemCotizacion } from '@/hooks/use-cotizaciones';
+import { useEnviarItem } from './useEnviarItem';
 import { customItemSchema, type CustomItemForm } from '@/lib/schemas/cotizacion';
 import type { TabChildProps } from './index';
 
-export function TabCustom({ cotizacionId, onAdded }: TabChildProps) {
-  const agregar = useAgregarItemCotizacion();
+export function TabCustom(props: TabChildProps) {
+  const agregar = useEnviarItem(props);
   const {
     register,
     handleSubmit,
@@ -19,17 +19,13 @@ export function TabCustom({ cotizacionId, onAdded }: TabChildProps) {
   });
 
   async function onSubmit(values: CustomItemForm) {
-    await agregar.mutateAsync({
-      id: cotizacionId,
-      data: {
-        tipo: 'CUSTOM',
-        descripcion: values.descripcion,
-        cantidadUnidades: 1,
-        // El backend espera string Decimal; convertimos con 2 decimales.
-        tarifaCustom: values.monto.toFixed(2),
-      },
-    });
-    onAdded();
+    await agregar.enviar({
+      tipo: 'CUSTOM',
+      descripcion: values.descripcion,
+      cantidadUnidades: 1,
+      // El backend espera string Decimal; convertimos con 2 decimales.
+      tarifaCustom: values.monto.toFixed(2),
+    }, values.descripcion);
   }
 
   return (
