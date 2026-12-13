@@ -1259,6 +1259,10 @@ export type EmitirDTEDto = {
   tipoDTE: TipoDTEEmitible;
 };
 
+export type CambiarTipoDTEDto = {
+  tipoDTE: TipoDTEEmitible;
+};
+
 // Payload de PATCH /facturas/:id/datos-exportacion (FEX, fase 2). flete y
 // seguro van como number — el backend los convierte a Decimal. Si se declara
 // algún dato de transporte, el backend exige los 4 juntos (ver datosExportacionSchema).

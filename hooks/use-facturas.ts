@@ -13,6 +13,7 @@ import type {
   ActualizarFacturaDto,
   CambiarEstadoFacturaDto,
   EmitirDTEDto,
+  CambiarTipoDTEDto,
   TipoDTEGenerable,
   DatosExportacionInput,
   DatosExportacion,
@@ -163,6 +164,27 @@ export function useSincronizarDTE() {
 // Anular SOLO el DTE (sin cambiar estado de factura) para poder emitir un
 // nuevo tipo de DTE sobre la misma factura. Requiere motivo (min 10) porque
 // el backend invalida el DTE ante el MH.
+export function useCambiarTipoDTE(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: CambiarTipoDTEDto) =>
+      api
+        .patch<ApiResponse<Pick<Factura, 'id' | 'tipoDTE' | 'estadoDTE'>>>(`/facturas/${id}/tipo-dte`, data)
+        .then((r) => {
+          if (!r.data.success) throw new Error(r.data.error.message);
+          return r.data.data;
+        }),
+    onSuccess: (parcial) => {
+      qc.setQueryData(['factura', id], (old: Factura | undefined) => (old ? { ...old, ...parcial } : old));
+      qc.invalidateQueries({ queryKey: ['facturas'] });
+      toast.success('Tipo de DTE actualizado.');
+    },
+    onError: (err) => {
+      toast.error(extractErrorMessage(err, 'No se pudo cambiar el tipo de DTE.'));
+    },
+  });
+}
+
 export function useAnularDTESoloDTE(id: string) {
   const qc = useQueryClient();
   return useMutation({
