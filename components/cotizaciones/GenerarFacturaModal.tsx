@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Spinner } from '@/components/ui/Spinner';
 import { DIAS_UTC, LABEL_DIA } from '@/lib/dias-semana';
 import { hoySV, fechaSVToIso, nombreCliente } from '@/lib/utils';
+import { nombreDteConSigla } from '@/lib/dte';
 import type { Cliente } from '@/types/api';
 
 interface Props {
@@ -59,6 +60,8 @@ export function GenerarFacturaModal({
   // al de `cliente.id` activa la facturación a un tercero.
   const [receptorClienteId, setReceptorClienteId] = useState<string | null>(null);
   const [mostrarSelectorReceptor, setMostrarSelectorReceptor] = useState(false);
+  // Paso de confirmación del tipo de DTE: elegir mal el tipo obligaba a anular y re-emitir ante el MH.
+  const [confirmandoDte, setConfirmandoDte] = useState(false);
 
   // Cerrar con Escape para consistencia con otros modales del modulo.
   useEffect(() => {
@@ -103,6 +106,10 @@ export function GenerarFacturaModal({
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!puedeSubmit || !condicionPago) return;
+    if (!confirmandoDte) {
+      setConfirmandoDte(true);
+      return;
+    }
     generar.mutate(
       {
         tipoDTE,
@@ -122,6 +129,7 @@ export function GenerarFacturaModal({
         onSuccess: ({ factura }) => {
           router.push(`/facturas/${factura.id}`);
         },
+        onError: () => setConfirmandoDte(false),
       },
     );
   }
@@ -393,14 +401,30 @@ export function GenerarFacturaModal({
             </div>
           )}
 
+          {confirmandoDte && (
+            <div className="flex items-start gap-2 p-3 rounded-md border border-warn bg-warn-soft text-sm text-tx">
+              <Icon name="alertTriangle" size={16} className="text-warn mt-0.5 shrink-0" />
+              <span>
+                La factura se generará con el DTE{' '}
+                <strong className="font-semibold">{nombreDteConSigla(tipoDTE)}</strong>{' '}
+                {esTercero ? (
+                  'a nombre del tercero seleccionado'
+                ) : (
+                  <>a nombre de <strong className="font-semibold">{nombreCliente(cliente)}</strong></>
+                )}.
+                ¿Confirmás que es el tipo de documento correcto?
+              </span>
+            </div>
+          )}
+
           <div className="flex justify-end gap-2 pt-2 border-t border-bd">
             <button
               type="button"
-              onClick={onClose}
+              onClick={confirmandoDte ? () => setConfirmandoDte(false) : onClose}
               disabled={isPending}
               className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md text-sm text-tx-2 border border-bd hover:bg-bg-sunken transition-colors disabled:opacity-50"
             >
-              Cancelar
+              {confirmandoDte ? 'Revisar' : 'Cancelar'}
             </button>
             <button
               type="submit"
@@ -413,7 +437,7 @@ export function GenerarFacturaModal({
                 </>
               ) : (
                 <>
-                  <Icon name="receipt" size={14} /> Generar factura
+                  <Icon name="receipt" size={14} /> {confirmandoDte ? 'Sí, generar factura' : 'Generar factura'}
                 </>
               )}
             </button>

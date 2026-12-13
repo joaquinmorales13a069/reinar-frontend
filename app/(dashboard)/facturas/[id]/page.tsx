@@ -28,6 +28,7 @@ import {
   useSincronizarDTE,
   useEnviarDTEPorEmail,
   useAnularDTESoloDTE,
+  useCambiarTipoDTE,
   descargarFacturaPdfOficialDTE,
   descargarFacturaPdfBranded,
   descargarFacturaJsonDTE,
@@ -53,6 +54,7 @@ export default function FacturaDetallePage({ params }: { params: Promise<{ id: s
   const [descargandoJsonDte, setDescargandoJsonDte] = useState(false);
   const [anularError, setAnularError] = useState<string | null>(null);
   const anularSoloDTE = useAnularDTESoloDTE(id);
+  const cambiarTipoDTE = useCambiarTipoDTE(id);
   const [ajusteOpen, setAjusteOpen] = useState(false);
 
   if (isLoading) return <div className="flex justify-center py-12"><Spinner /></div>;
@@ -220,6 +222,11 @@ export default function FacturaDetallePage({ params }: { params: Promise<{ id: s
             isSincronizando={sincronizarDTE.isPending}
             isDescargandoPdf={descargandoPdfDte}
             onAsignarTipo={(t) => { void emitirCon(t); }}
+            onCambiarTipo={(t) => {
+              setEmitirError(null);
+              cambiarTipoDTE.mutate({ tipoDTE: t });
+            }}
+            isCambiandoTipo={cambiarTipoDTE.isPending}
             // Históricos con tipoDTE SUJETO_EXCLUIDO (FSE) no se pueden (re)emitir
             // desde ventas — el backend tampoco lo acepta. FEX sí emite (fase 2).
             onEmitir={() => {

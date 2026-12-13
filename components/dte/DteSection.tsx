@@ -9,6 +9,7 @@ import { TipoDteBadge } from '@/components/facturas/TipoDteBadge';
 import { DteDescargasMenu } from '@/components/dte/DteDescargasMenu';
 import type { DescargaDteItem } from '@/components/dte/DteDescargasMenu';
 import { formatDate, formatDateTime } from '@/lib/utils';
+import { nombreDteConSigla } from '@/lib/dte';
 import type { Cliente, Factura, TipoDTE, TipoDTEEmitible } from '@/types/api';
 
 type DocBase = Pick<
@@ -27,6 +28,9 @@ type Props = {
   isSincronizando?: boolean;
   isDescargandoPdf?: boolean;
   onAsignarTipo?: (tipo: TipoDTEEmitible) => void;
+  // Corrige un tipo mal elegido al generar la factura; solo mientras el DTE no se haya aceptado en el MH.
+  onCambiarTipo?: (tipo: TipoDTEEmitible) => void;
+  isCambiandoTipo?: boolean;
   onEmitir?: () => void;
   onSincronizar?: () => void;
   onReemitir?: () => void;
@@ -82,6 +86,8 @@ export function DteSection(props: Props) {
   const { doc, kind, cliente, isAdmin, isOperador, emitirError, isEmitiendo, isSincronizando, isDescargandoPdf } = props;
   const [confirmEmit, setConfirmEmit] = useState(false);
   const [confirmTipo, setConfirmTipo] = useState<TipoDTEEmitible | null>(null);
+  const [cambiarTipoAbierto, setCambiarTipoAbierto] = useState(false);
+  const [tipoNuevo, setTipoNuevo] = useState<TipoDTEEmitible | null>(null);
 
   // Confirmación inline de "anular DTE y cambiar tipo": pide un motivo (mín. 10)
   // que se manda al MH. Valor por defecto editable.
@@ -176,6 +182,104 @@ export function DteSection(props: Props) {
   ) : null;
 
   const tipoActual: TipoDTE | 'NC' | null = kind === 'nota' ? 'NC' : doc.tipoDTE;
+
+  // FEX no tiene alternativa: un cliente internacional solo admite Factura de Exportación.
+  const tiposAlternativos: TipoDTEEmitible[] =
+    kind === 'factura' && (tipoActual === 'FC' || tipoActual === 'CCF')
+      ? (['FC', 'CCF'] as const).filter((t) => t !== tipoActual)
+      : [];
+  const puedeCambiarTipo =
+    !!props.onCambiarTipo && !!isOperador && !props.emisionBloqueada && tiposAlternativos.length > 0;
+
+  function cerrarCambiarTipo() {
+    setCambiarTipoAbierto(false);
+    setTipoNuevo(null);
+  }
+
+  const botonCambiarTipo = puedeCambiarTipo && !cambiarTipoAbierto ? (
+    <button
+      type="button"
+      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium border border-bd text-tx-2 hover:bg-bg-sunken disabled:opacity-50 disabled:cursor-not-allowed"
+      onClick={() => {
+        setConfirmEmit(false);
+        setCambiarTipoAbierto(true);
+      }}
+      disabled={isEmitiendo || props.isCambiandoTipo}
+    >
+      <Icon name="refresh" size={14} /> {props.isCambiandoTipo ? 'Cambiando…' : 'Cambiar tipo de DTE'}
+    </button>
+  ) : null;
+
+  const cambiarTipoBlock = puedeCambiarTipo && cambiarTipoAbierto && tipoActual && tipoActual !== 'NC' ? (
+    <div className="mt-3 rounded-md border border-bd bg-bg-sunken p-3 space-y-3">
+      <div>
+        <div className="text-sm font-medium text-tx">Cambiar tipo de DTE</div>
+        <p className="text-xs text-tx-3 mt-0.5">
+          Tipo actual: {nombreDteConSigla(tipoActual)}. El documento aún no ha sido aceptado por el Ministerio de
+          Hacienda, así que se puede corregir sin anularlo.
+        </p>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {tiposAlternativos.map((t) => {
+          const bloqueo = motivoBloqueo(t, cliente);
+          return (
+            <button
+              key={t}
+              type="button"
+              disabled={!!bloqueo}
+              onClick={() => setTipoNuevo(t)}
+              title={bloqueo ?? undefined}
+              className={`text-left rounded-md border p-3 bg-bg transition-colors ${
+                bloqueo
+                  ? 'border-bd opacity-60 cursor-not-allowed'
+                  : tipoNuevo === t
+                    ? 'border-accent cursor-pointer'
+                    : 'border-bd hover:bg-bg-sunken cursor-pointer'
+              }`}
+            >
+              <div className="text-sm font-medium text-tx mb-1">{TIPO_INFO[t].label}</div>
+              <div className="text-xs text-tx-3">{TIPO_INFO[t].desc}</div>
+              {bloqueo && cliente && (
+                <div className="mt-2 text-xs text-danger">
+                  {bloqueo}.{' '}
+                  <Link href={`/clientes/${cliente.id}`} className="underline">
+                    Editar cliente
+                  </Link>
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {tipoNuevo ? (
+        <ConfirmRow
+          message={
+            <>
+              ¿Cambiar el tipo de DTE de <strong>{nombreDteConSigla(tipoActual)}</strong> a{' '}
+              <strong>{nombreDteConSigla(tipoNuevo)}</strong>?
+            </>
+          }
+          confirmLabel="Cambiar tipo"
+          variant="primary"
+          onCancel={cerrarCambiarTipo}
+          onConfirm={() => {
+            props.onCambiarTipo?.(tipoNuevo);
+            cerrarCambiarTipo();
+          }}
+        />
+      ) : (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            className="inline-flex items-center px-3 py-1.5 rounded-md text-sm border border-bd text-tx-2 hover:bg-bg"
+            onClick={cerrarCambiarTipo}
+          >
+            Cancelar
+          </button>
+        </div>
+      )}
+    </div>
+  ) : null;
 
   // ============ A) Sin tipo asignado (solo factura) ============
   if (kind === 'factura' && !doc.tipoDTE) {
@@ -294,20 +398,24 @@ export function DteSection(props: Props) {
             </div>
           )}
           {bloqueoBlock}
-          {isOperador && !props.emisionBloqueada && !confirmEmit && (
-            <button
-              type="button"
-              className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium bg-accent text-navy hover:bg-accent-dim disabled:opacity-50 disabled:cursor-not-allowed"
-              onClick={() => setConfirmEmit(true)}
-              disabled={isEmitiendo || props.faltaPeriodo || props.faltanDatosExportacion}
-            >
-              <Icon name="send" size={14} /> Emitir DTE
-            </button>
+          {isOperador && !props.emisionBloqueada && !confirmEmit && !cambiarTipoAbierto && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium bg-accent text-navy hover:bg-accent-dim disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={() => setConfirmEmit(true)}
+                disabled={isEmitiendo || props.isCambiandoTipo || props.faltaPeriodo || props.faltanDatosExportacion}
+              >
+                <Icon name="send" size={14} /> Emitir DTE
+              </button>
+              {botonCambiarTipo}
+            </div>
           )}
+          {cambiarTipoBlock}
           {isOperador && !props.emisionBloqueada && confirmEmit && (
             <div className="mt-3">
               <ConfirmRow
-                message={`Se enviará la ${tipoActual} al MH. Esta acción no se puede deshacer fácilmente. ¿Confirmar?`}
+                message={`Se enviará ${tipoActual && tipoActual !== 'NC' ? `la ${nombreDteConSigla(tipoActual)}` : 'el documento'} al MH. Esta acción no se puede deshacer fácilmente. ¿Confirmar?`}
                 confirmLabel="Confirmar emisión"
                 variant="primary"
                 onCancel={() => setConfirmEmit(false)}
@@ -418,16 +526,20 @@ Descripción: ${descripcion ?? '—'}${observaciones.length > 0 ? '\n\nObservaci
           {bloqueoBlock}
           {hintPeriodo}
           {hintDatosExportacion}
-          {isOperador && !props.emisionBloqueada && (
-            <button
-              type="button"
-              className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium bg-accent text-navy hover:bg-accent-dim disabled:opacity-50 disabled:cursor-not-allowed"
-              onClick={() => props.onReemitir?.()}
-              disabled={isEmitiendo || props.faltaPeriodo || props.faltanDatosExportacion}
-            >
-              <Icon name="refresh" size={14} /> {kind === 'nota' ? 'Corregir y re-emitir nota' : 'Corregir y re-emitir'}
-            </button>
+          {isOperador && !props.emisionBloqueada && !cambiarTipoAbierto && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium bg-accent text-navy hover:bg-accent-dim disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={() => props.onReemitir?.()}
+                disabled={isEmitiendo || props.isCambiandoTipo || props.faltaPeriodo || props.faltanDatosExportacion}
+              >
+                <Icon name="refresh" size={14} /> {kind === 'nota' ? 'Corregir y re-emitir nota' : 'Corregir y re-emitir'}
+              </button>
+              {botonCambiarTipo}
+            </div>
           )}
+          {cambiarTipoBlock}
         </>
       )}
 
