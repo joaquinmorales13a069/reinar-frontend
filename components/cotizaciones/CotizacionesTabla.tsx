@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Spinner } from '@/components/ui/Spinner';
 import { Pagination } from '@/components/ui/Pagination';
 import { CotizacionStatusBadge } from '@/components/cotizaciones/CotizacionStatusBadge';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, CLS_TACHADO } from '@/lib/utils';
 import { descargarCotizacionPdf } from '@/hooks/use-cotizaciones';
 import type { CotizacionListItem } from '@/types/api';
 
@@ -77,45 +77,49 @@ export function CotizacionesTabla({ data, loading, page, pageSize, total, onPage
           </tr>
         </thead>
         <tbody>
-          {filas.map(({ c, grupo, esHija }) => (
-            <tr
-              key={c.id}
-              className={`border-t border-bd hover:bg-bg-sunken cursor-pointer transition-colors ${esHija ? 'bg-bg-sunken/40' : ''}`}
-              onClick={() => router.push(`/cotizaciones/${c.id}`)}
-            >
-              {/* Consecutivo absoluto por grupo sobre la paginación: el grupo 21 = #21, no #1 de pág 2. */}
-              <td className="px-4 py-2.5 text-right tabular-nums text-tx-3">{esHija ? '' : (page - 1) * pageSize + grupo + 1}</td>
-              <td className="px-4 py-2.5 font-mono font-medium text-tx">
-                {esHija ? (
-                  <span className="inline-flex items-center gap-1.5 pl-4 text-tx-2">
-                    <Icon name="cornerDownRight" size={13} className="text-tx-3" />
-                    {c.numeroCotizacion}
-                  </span>
-                ) : c.numeroCotizacion}
-              </td>
-              <td className="px-4 py-2.5 text-tx">{nombreCliente(c.cliente)}</td>
-              <td className="px-4 py-2.5">
-                <CotizacionStatusBadge estado={c.estado} />
-              </td>
-              <td className="px-4 py-2.5 text-right tabular-nums">{c._count.items}</td>
-              <td className="px-4 py-2.5 text-right tabular-nums font-medium">{formatCurrency(c.total)}</td>
-              <td className="px-4 py-2.5 font-mono text-tx-2 text-xs">{formatDate(c.fechaCreacion)}</td>
-              <td className="px-4 py-2.5 font-mono text-tx-2 text-xs">{formatDate(c.fechaVencimiento)}</td>
-              <td className="px-4 py-2.5">
-                <button
-                  type="button"
-                  className="inline-flex items-center justify-center w-8 h-8 rounded text-tx-3 hover:bg-bg hover:text-tx transition-colors"
-                  title="Descargar PDF"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void descargarCotizacionPdf(c.id, c.numeroCotizacion);
-                  }}
-                >
-                  <Icon name="download" size={14} />
-                </button>
-              </td>
-            </tr>
-          ))}
+          {filas.map(({ c, grupo, esHija }) => {
+            // Solo CANCELADA: es la que corresponde a una factura anulada; rechazadas y descartadas no se tachan.
+            const tachado = c.estado === 'CANCELADA' ? CLS_TACHADO : '';
+            return (
+              <tr
+                key={c.id}
+                className={`border-t border-bd hover:bg-bg-sunken cursor-pointer transition-colors ${esHija ? 'bg-bg-sunken/40' : ''}`}
+                onClick={() => router.push(`/cotizaciones/${c.id}`)}
+              >
+                {/* Consecutivo absoluto por grupo sobre la paginación: el grupo 21 = #21, no #1 de pág 2. */}
+                <td className="px-4 py-2.5 text-right tabular-nums text-tx-3">{esHija ? '' : (page - 1) * pageSize + grupo + 1}</td>
+                <td className="px-4 py-2.5 font-mono font-medium text-tx">
+                  {esHija ? (
+                    <span className="inline-flex items-center gap-1.5 pl-4 text-tx-2">
+                      <Icon name="cornerDownRight" size={13} className="text-tx-3" />
+                      <span className={tachado}>{c.numeroCotizacion}</span>
+                    </span>
+                  ) : <span className={tachado}>{c.numeroCotizacion}</span>}
+                </td>
+                <td className={`px-4 py-2.5 text-tx ${tachado}`}>{nombreCliente(c.cliente)}</td>
+                <td className="px-4 py-2.5">
+                  <CotizacionStatusBadge estado={c.estado} />
+                </td>
+                <td className={`px-4 py-2.5 text-right tabular-nums ${tachado}`}>{c._count.items}</td>
+                <td className={`px-4 py-2.5 text-right tabular-nums font-medium ${tachado}`}>{formatCurrency(c.total)}</td>
+                <td className={`px-4 py-2.5 font-mono text-tx-2 text-xs ${tachado}`}>{formatDate(c.fechaCreacion)}</td>
+                <td className={`px-4 py-2.5 font-mono text-tx-2 text-xs ${tachado}`}>{formatDate(c.fechaVencimiento)}</td>
+                <td className="px-4 py-2.5">
+                  <button
+                    type="button"
+                    className="inline-flex items-center justify-center w-8 h-8 rounded text-tx-3 hover:bg-bg hover:text-tx transition-colors"
+                    title="Descargar PDF"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void descargarCotizacionPdf(c.id, c.numeroCotizacion);
+                    }}
+                  >
+                    <Icon name="download" size={14} />
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
 
