@@ -9,7 +9,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { FacturaEstadoBadge } from './FacturaEstadoBadge';
 import { EstadoDteBadge } from './EstadoDteBadge';
 import { TipoDteBadge } from './TipoDteBadge';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, saldoVisible } from '@/lib/utils';
 import { FacturaDescargasMenu } from './FacturaDescargasMenu';
 import type { FacturaListItem } from '@/types/api';
 
@@ -94,7 +94,8 @@ export function FacturasTabla({ data, loading, page, pageSize, total, onPage, mo
         <tbody>
           {data.map((f) => {
             // Saldo en rojo solo si hay pendiente; gris cuando esta cero.
-            const saldoNum = Number(f.saldoPendiente);
+            const saldo = saldoVisible(f);
+            const saldoNum = Number(saldo);
             return (
               <tr
                 key={f.id}
@@ -123,7 +124,7 @@ export function FacturasTabla({ data, loading, page, pageSize, total, onPage, mo
                 <td className="px-4 py-2.5"><EstadoDteBadge estado={f.estadoDTE} /></td>
                 <td className="px-4 py-2.5 text-right tabular-nums font-medium">{formatCurrency(f.total)}</td>
                 <td className={`px-4 py-2.5 text-right tabular-nums font-medium ${saldoNum > 0 ? 'text-danger' : 'text-tx-3'}`}>
-                  {formatCurrency(f.saldoPendiente)}
+                  {formatCurrency(saldo)}
                 </td>
                 <td className="px-4 py-2.5 font-mono text-tx-2 text-xs">{formatDate(f.fechaEmision)}</td>
                 {mostrarColumnaEntrega && (

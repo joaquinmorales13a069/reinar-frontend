@@ -15,7 +15,7 @@ import { useFacturas } from '@/hooks/use-facturas';
 import { FacturaEstadoBadge } from '@/components/facturas/FacturaEstadoBadge';
 import { useAuthStore } from '@/stores/auth.store';
 import { CotizacionStatusBadge } from '@/components/cotizaciones/CotizacionStatusBadge';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, saldoVisible } from '@/lib/utils';
 import Decimal from 'decimal.js';
 import { resolverDepartamento, resolverMunicipio, resolverDistrito } from '@/lib/sv-geo';
 import { resolverPais } from '@/lib/paises';
@@ -303,7 +303,7 @@ export function ClienteDetalle({ id }: { id: string }) {
                       <td className="px-4 py-2 font-mono font-medium text-tx">{f.numeroFactura}</td>
                       <td className="px-4 py-2"><FacturaEstadoBadge estado={f.estado} /></td>
                       <td className="px-4 py-2 text-right font-mono">{formatCurrency(f.total)}</td>
-                      <td className="px-4 py-2 text-right font-mono">{formatCurrency(f.saldoPendiente)}</td>
+                      <td className="px-4 py-2 text-right font-mono">{formatCurrency(saldoVisible(f))}</td>
                       <td className="px-4 py-2 font-mono text-tx-2 text-xs">{formatDate(f.fechaEmision)}</td>
                     </tr>
                   ))}

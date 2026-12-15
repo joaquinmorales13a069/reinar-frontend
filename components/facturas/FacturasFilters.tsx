@@ -2,6 +2,7 @@
 
 import { FilterBar } from '@/components/ui/FilterBar';
 import { Icon } from '@/components/ui/Icon';
+import { OcultarAnuladasToggle } from '@/components/ui/OcultarAnuladasToggle';
 import type { EstadoFactura, EstadoDTE } from '@/types/api';
 
 type Props = {
@@ -15,6 +16,8 @@ type Props = {
   onEsQuedan: (v: boolean) => void;
   entregaPendiente: boolean;
   onEntregaPendiente: (v: boolean) => void;
+  ocultarAnuladas: boolean;
+  onOcultarAnuladas: (v: boolean) => void;
   onClear: () => void;
 };
 
@@ -29,7 +32,8 @@ const ESTADOS_DTE: { value: EstadoDTE; label: string }[] = [
 
 export function FacturasFilters({
   search, onSearch, estado, onEstado, estadoDTE, onEstadoDTE,
-  esQuedan, onEsQuedan, entregaPendiente, onEntregaPendiente, onClear,
+  esQuedan, onEsQuedan, entregaPendiente, onEntregaPendiente,
+  ocultarAnuladas, onOcultarAnuladas, onClear,
 }: Props) {
   const chips = ESTADOS.map((e) => ({
     label: e[0] + e.slice(1).toLowerCase(),
@@ -53,6 +57,13 @@ export function FacturasFilters({
         placeholder="Buscar por número o cliente…"
         chips={chips}
         onClear={onClear}
+        extra={
+          <OcultarAnuladasToggle
+            active={ocultarAnuladas}
+            onToggle={() => onOcultarAnuladas(!ocultarAnuladas)}
+            disabled={estado !== null}
+          />
+        }
       />
       <div className="flex flex-wrap items-center gap-3 px-4 py-2 border border-bd border-t-0 bg-bg-sunken text-sm">
         <div className="flex items-center gap-2">
