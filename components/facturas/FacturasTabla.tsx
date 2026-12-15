@@ -9,7 +9,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { FacturaEstadoBadge } from './FacturaEstadoBadge';
 import { EstadoDteBadge } from './EstadoDteBadge';
 import { TipoDteBadge } from './TipoDteBadge';
-import { formatCurrency, formatDate, saldoVisible } from '@/lib/utils';
+import { formatCurrency, formatDate, saldoVisible, totalVisible, CLS_TACHADO } from '@/lib/utils';
 import { FacturaDescargasMenu } from './FacturaDescargasMenu';
 import type { FacturaListItem } from '@/types/api';
 
@@ -96,19 +96,20 @@ export function FacturasTabla({ data, loading, page, pageSize, total, onPage, mo
             // Saldo en rojo solo si hay pendiente; gris cuando esta cero.
             const saldo = saldoVisible(f);
             const saldoNum = Number(saldo);
+            const tachado = f.estado === 'ANULADA' ? CLS_TACHADO : '';
             return (
               <tr
                 key={f.id}
                 className="border-t border-bd hover:bg-bg-sunken cursor-pointer transition-colors"
                 onClick={() => router.push(`/facturas/${f.id}`)}
               >
-                <td className="px-4 py-2.5 font-mono font-medium text-tx">{f.numeroFactura}</td>
-                <td className="px-4 py-2.5 text-tx">{nombreCliente(f.cliente)}</td>
+                <td className={`px-4 py-2.5 font-mono font-medium text-tx ${tachado}`}>{f.numeroFactura}</td>
+                <td className={`px-4 py-2.5 text-tx ${tachado}`}>{nombreCliente(f.cliente)}</td>
                 <td className="px-4 py-2.5">
                   <Link
                     href={`/cotizaciones/${f.cotizacion.id}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="font-mono text-xs text-tx-2 hover:underline"
+                    className={`font-mono text-xs text-tx-2 hover:underline ${tachado}`}
                   >
                     {f.cotizacion.numeroCotizacion}
                   </Link>
@@ -122,11 +123,11 @@ export function FacturasTabla({ data, loading, page, pageSize, total, onPage, mo
                 </td>
                 <td className="px-4 py-2.5"><FacturaEstadoBadge estado={f.estado} /></td>
                 <td className="px-4 py-2.5"><EstadoDteBadge estado={f.estadoDTE} /></td>
-                <td className="px-4 py-2.5 text-right tabular-nums font-medium">{formatCurrency(f.total)}</td>
-                <td className={`px-4 py-2.5 text-right tabular-nums font-medium ${saldoNum > 0 ? 'text-danger' : 'text-tx-3'}`}>
+                <td className={`px-4 py-2.5 text-right tabular-nums font-medium ${tachado}`}>{formatCurrency(totalVisible(f))}</td>
+                <td className={`px-4 py-2.5 text-right tabular-nums font-medium ${saldoNum > 0 ? 'text-danger' : 'text-tx-3'} ${tachado}`}>
                   {formatCurrency(saldo)}
                 </td>
-                <td className="px-4 py-2.5 font-mono text-tx-2 text-xs">{formatDate(f.fechaEmision)}</td>
+                <td className={`px-4 py-2.5 font-mono text-tx-2 text-xs ${tachado}`}>{formatDate(f.fechaEmision)}</td>
                 {mostrarColumnaEntrega && (
                   <td className="px-4 py-2.5">{celdaEntrega(f)}</td>
                 )}

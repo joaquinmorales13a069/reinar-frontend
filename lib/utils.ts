@@ -148,3 +148,11 @@ export function letraOpcion(numero: string, tieneVariantes: boolean): string | n
 export function saldoVisible(f: { estado: string; saldoPendiente: string }): string {
   return f.estado === 'ANULADA' ? '0' : f.saldoPendiente;
 }
+
+// Mismo criterio que saldoVisible: una anulada no suma a lo facturado aunque la BD conserve el total original.
+export function totalVisible(f: { estado: string; total: string }): string {
+  return f.estado === 'ANULADA' ? '0' : f.total;
+}
+
+// Se aplica por celda de texto y no a la fila: así los badges de estado y las acciones siguen legibles.
+export const CLS_TACHADO = 'line-through opacity-60';
