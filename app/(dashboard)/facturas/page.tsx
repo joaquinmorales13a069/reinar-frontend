@@ -13,6 +13,8 @@ export default function FacturasPage() {
   const [estadoDTE, setEstadoDTE] = useState<EstadoDTE | null>(null);
   const [esQuedan, setEsQuedan] = useState(false);
   const [entregaPendiente, setEntregaPendiente] = useState(false);
+  // Activado por defecto: las anuladas ya no requieren gestión y ensucian la vista de cobro.
+  const [ocultarAnuladas, setOcultarAnuladas] = useState(true);
   const [page, setPage] = useState(1);
 
   const { data, isLoading } = useFacturas({
@@ -22,6 +24,7 @@ export default function FacturasPage() {
     estadoDTE: estadoDTE ?? undefined,
     esQuedan: esQuedan ? true : undefined,
     entregaPendiente: entregaPendiente ? true : undefined,
+    ocultarAnuladas: ocultarAnuladas ? true : undefined,
   });
 
   // El backend de facturas (segun lo revisado) no expone parametro `busqueda`.
@@ -56,6 +59,8 @@ export default function FacturasPage() {
         onEsQuedan={(v) => { setEsQuedan(v); setPage(1); }}
         entregaPendiente={entregaPendiente}
         onEntregaPendiente={(v) => { setEntregaPendiente(v); setPage(1); }}
+        ocultarAnuladas={ocultarAnuladas}
+        onOcultarAnuladas={(v) => { setOcultarAnuladas(v); setPage(1); }}
         onClear={() => {
           setSearch('');
           setEstado(null);

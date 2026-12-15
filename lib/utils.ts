@@ -143,3 +143,8 @@ export function letraOpcion(numero: string, tieneVariantes: boolean): string | n
   if (sufijo) return sufijo;
   return tieneVariantes ? 'A' : null;
 }
+
+// La anulación no toca saldoPendiente en BD; mostrarlo haría pasar la factura anulada por una deuda vigente.
+export function saldoVisible(f: { estado: string; saldoPendiente: string }): string {
+  return f.estado === 'ANULADA' ? '0' : f.saldoPendiente;
+}

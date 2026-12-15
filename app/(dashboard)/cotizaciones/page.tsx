@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { Icon } from '@/components/ui/Icon';
+import { OcultarAnuladasToggle } from '@/components/ui/OcultarAnuladasToggle';
 import { useCotizaciones } from '@/hooks/use-cotizaciones';
 import { CotizacionesTabla } from '@/components/cotizaciones/CotizacionesTabla';
 import { CotizacionesPipeline } from '@/components/cotizaciones/CotizacionesPipeline';
@@ -16,6 +17,8 @@ export default function CotizacionesPage() {
   const [vista, setVista] = useState<Vista>('lista');
   const [search, setSearch] = useState('');
   const [estado, setEstado] = useState<EstadoCotizacion | null>(null);
+  // Activado por defecto: canceladas, rechazadas y descartadas ya no tienen trabajo pendiente.
+  const [ocultarAnuladas, setOcultarAnuladas] = useState(true);
   const [page, setPage] = useState(1);
 
   const { data, isLoading } = useCotizaciones({
@@ -25,6 +28,7 @@ export default function CotizacionesPage() {
     estado: estado ?? undefined,
     // La tabla muestra variantes debajo de su original: el backend pagina por grupo para no partirlos.
     agrupar: true,
+    ocultarAnuladas: ocultarAnuladas ? true : undefined,
   });
 
   const chips = (['BORRADOR', 'ENVIADA', 'APROBADA', 'RECHAZADA', 'DESCARTADA'] as const).map((e) => ({
@@ -80,6 +84,16 @@ export default function CotizacionesPage() {
             }}
             placeholder="Buscar por número o cliente…"
             chips={chips}
+            extra={
+              <OcultarAnuladasToggle
+                active={ocultarAnuladas}
+                onToggle={() => {
+                  setOcultarAnuladas(!ocultarAnuladas);
+                  setPage(1);
+                }}
+                disabled={estado !== null}
+              />
+            }
             onClear={() => {
               setSearch('');
               setEstado(null);

@@ -911,6 +911,8 @@ export type FiltrosCotizaciones = {
   estado?: EstadoCotizacion;
   search?: string;
   agrupar?: boolean;
+  // Oculta CANCELADA, RECHAZADA y DESCARTADA; el backend lo ignora si viene `estado`.
+  ocultarAnuladas?: boolean;
 };
 
 // Discriminated union por `tipo` — espeja exactamente el schema de Zod del backend.
@@ -1239,6 +1241,8 @@ export type FiltrosFacturas = {
   // Filtros del flujo QUEDAN — el backend los acepta como query params.
   esQuedan?: boolean;
   entregaPendiente?: boolean;
+  // El backend lo ignora si viene `estado`.
+  ocultarAnuladas?: boolean;
 };
 
 export type ActualizarFacturaDto = {

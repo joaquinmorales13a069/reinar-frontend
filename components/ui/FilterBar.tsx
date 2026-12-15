@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
 
 type Chip = { label: string; active: boolean; onToggle: () => void };
@@ -11,9 +11,11 @@ type FilterBarProps = {
   placeholder?: string;
   chips?: Chip[];
   onClear: () => void;
+  // Controles de vista (no de búsqueda): quedan fuera de chips para no contar como filtro activo ni para "Limpiar".
+  extra?: ReactNode;
 };
 
-export function FilterBar({ search, onSearch, placeholder, chips = [], onClear }: FilterBarProps) {
+export function FilterBar({ search, onSearch, placeholder, chips = [], onClear, extra }: FilterBarProps) {
   const hasFilters = !!search || chips.some((c) => c.active);
   const activeCount = chips.filter((c) => c.active).length;
   const [open, setOpen] = useState(false);
@@ -123,6 +125,8 @@ export function FilterBar({ search, onSearch, placeholder, chips = [], onClear }
           </button>
         )}
       </div>
+
+      {extra && <div className="ml-auto flex items-center gap-1.5">{extra}</div>}
     </div>
   );
 }
