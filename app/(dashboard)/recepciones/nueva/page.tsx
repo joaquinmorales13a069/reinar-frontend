@@ -44,6 +44,8 @@ type RowState = {
   cantidadDevuelta: string;
   // Si true, el sobrante cierra el ítem: se da por consumido (consumible) o por no retornado (pieza).
   cerrar: boolean;
+  // Solo equipos y unidades de herramienta: no vuelve, se registra como pérdida.
+  perdido: boolean;
 };
 
 // Consumibles y piezas de andamio se devuelven por cantidad y admiten devolución parcial
@@ -53,6 +55,10 @@ type RowState = {
 // límite que ve el operador coincide con el que valida el servidor.
 function tieneSeguimientoPorCantidad(item: ActaItem): boolean {
   return !!item.consumible || !!item.piezaTipo;
+}
+
+function admitePerdidaUnitaria(item: ActaItem): boolean {
+  return !!item.equipo || !!item.herramientaUnidad;
 }
 
 function calcularPendiente(item: ActaItem): number {
@@ -164,6 +170,7 @@ function NuevaRecepcionPage() {
         combustibleRetorno: '',
         cantidadDevuelta: '',
         cerrar: false,
+        perdido: false,
       })),
     );
     // El usuario edita cada row (condición retorno, observaciones, horómetro, combustible),
@@ -196,7 +203,7 @@ function NuevaRecepcionPage() {
         setStep(0); // volvé al paso 1 para que el usuario seleccione
         return;
       }
-      const sinCondicion = itemsIncluidos.find((r) => !r.condicionRetorno);
+      const sinCondicion = itemsIncluidos.find((r) => !r.perdido && !r.condicionRetorno);
       if (sinCondicion) {
         setItemsError('Cada ítem marcado debe tener condición de retorno.');
         return;
@@ -223,6 +230,14 @@ function NuevaRecepcionPage() {
         observaciones: data.observaciones || undefined,
         items: itemsIncluidos.map((r) => {
           const conSeguimiento = tieneSeguimientoPorCantidad(r.item);
+          // El backend rechaza perdido combinado con condición, horómetro o combustible.
+          if (r.perdido && admitePerdidaUnitaria(r.item)) {
+            return {
+              actaEntregaItemId: r.actaEntregaItemId,
+              observacionesRetorno: r.observacionesRetorno || undefined,
+              perdido: true,
+            };
+          }
           return {
             actaEntregaItemId: r.actaEntregaItemId,
             condicionRetorno: r.condicionRetorno,
@@ -459,8 +474,10 @@ function NuevaRecepcionPage() {
           ) : (
             <div className="space-y-3">
               {rows.filter(r => r.incluido).map((r) => {
-                const empeoro = r.item.condicionSalida != null && COND_RANK[r.condicionRetorno] > COND_RANK[r.item.condicionSalida];
+                const empeoro = !r.perdido && r.item.condicionSalida != null && COND_RANK[r.condicionRetorno] > COND_RANK[r.item.condicionSalida];
                 const esEquipo = !!r.item.equipo;
+                const puedePerder = admitePerdidaUnitaria(r.item);
+                const marcadoPerdido = puedePerder && r.perdido;
                 const esConsumible = !!r.item.consumible;
                 const esPieza = !!r.item.piezaTipo;
                 const conSeguimiento = esConsumible || esPieza;
@@ -487,14 +504,28 @@ function NuevaRecepcionPage() {
                       </div>
                     </div>
                     <div className="grid sm:grid-cols-3 gap-2">
-                      <div>
-                        <label className={labelCls}>Cond. retorno <span className="text-danger">*</span></label>
-                        <CondicionSelect
-                          value={r.condicionRetorno}
-                          onChange={(v) => setRows(prev => prev.map(x => x.actaEntregaItemId === r.actaEntregaItemId ? { ...x, condicionRetorno: v } : x))}
-                        />
-                      </div>
-                      {esEquipo && (
+                      {puedePerder && (
+                        <div className="sm:col-span-3">
+                          <label className="flex items-center gap-2 cursor-pointer text-sm text-tx">
+                            <input
+                              type="checkbox"
+                              checked={r.perdido}
+                              onChange={(e) => setRows(prev => prev.map(x => x.actaEntregaItemId === r.actaEntregaItemId ? { ...x, perdido: e.target.checked } : x))}
+                            />
+                            Perdido (no se devuelve)
+                          </label>
+                        </div>
+                      )}
+                      {!marcadoPerdido && (
+                        <div>
+                          <label className={labelCls}>Cond. retorno <span className="text-danger">*</span></label>
+                          <CondicionSelect
+                            value={r.condicionRetorno}
+                            onChange={(v) => setRows(prev => prev.map(x => x.actaEntregaItemId === r.actaEntregaItemId ? { ...x, condicionRetorno: v } : x))}
+                          />
+                        </div>
+                      )}
+                      {esEquipo && !marcadoPerdido && (
                         <>
                           <div>
                             <label className={labelCls}>Horómetro</label>
@@ -519,7 +550,7 @@ function NuevaRecepcionPage() {
                           </div>
                         </>
                       )}
-                      <div className={esEquipo ? 'sm:col-span-3' : 'sm:col-span-2'}>
+                      <div className={esEquipo || marcadoPerdido ? 'sm:col-span-3' : 'sm:col-span-2'}>
                         <label className={labelCls}>Observaciones</label>
                         <input
                           className={inputBase}
@@ -561,7 +592,7 @@ function NuevaRecepcionPage() {
                                 checked={r.cerrar}
                                 onChange={(e) => setRows(prev => prev.map(x => x.actaEntregaItemId === r.actaEntregaItemId ? { ...x, cerrar: e.target.checked } : x))}
                               />
-                              {esPieza ? 'Dar por no retornado el resto y cerrar el ítem' : 'Dar por consumido el resto y cerrar el ítem'}
+                              {esPieza ? 'Marcar el resto como perdido y cerrar el ítem' : 'Dar por consumido el resto y cerrar el ítem'}
                             </label>
                           </div>
                         </div>
@@ -569,7 +600,7 @@ function NuevaRecepcionPage() {
                           <div className="text-xs text-tx-2">
                             Vuelve a inventario: <span className="font-semibold text-ok">{vuelveInventario}</span>
                             {' · '}
-                            {esPieza ? 'No retornado' : 'Queda consumido'}: <span className="font-semibold text-tx">{quedaSinDevolver}</span>
+                            {esPieza ? 'Queda perdido' : 'Queda consumido'}: <span className="font-semibold text-tx">{quedaSinDevolver}</span>
                           </div>
                         )}
                       </div>
