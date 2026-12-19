@@ -152,6 +152,8 @@ function NuevaRecepcionPage() {
   const [itemsError, setItemsError] = useState<string | null>(null);
   // Error de backend 422 (sobre-devolución) para mostrar inline tras el submit.
   const [backendError, setBackendError] = useState<string | null>(null);
+  // Datos del formulario retenidos mientras el usuario confirma los ítems perdidos.
+  const [pendienteConfirmar, setPendienteConfirmar] = useState<CrearRecepcionForm | null>(null);
 
   // Cargar filas al recibir grupos
   useEffect(() => {
@@ -224,48 +226,12 @@ function NuevaRecepcionPage() {
       setItemsError(null);
       setBackendError(null);
 
-      const dto: CrearRecepcionDto = {
-        numeroActaFisico: data.numeroActaFisico || undefined,
-        horaRecepcion: data.horaRecepcion || undefined,
-        observaciones: data.observaciones || undefined,
-        items: itemsIncluidos.map((r) => {
-          const conSeguimiento = tieneSeguimientoPorCantidad(r.item);
-          // El backend rechaza perdido combinado con condición, horómetro o combustible.
-          if (r.perdido && admitePerdidaUnitaria(r.item)) {
-            return {
-              actaEntregaItemId: r.actaEntregaItemId,
-              observacionesRetorno: r.observacionesRetorno || undefined,
-              perdido: true,
-            };
-          }
-          return {
-            actaEntregaItemId: r.actaEntregaItemId,
-            condicionRetorno: r.condicionRetorno,
-            observacionesRetorno: r.observacionesRetorno || undefined,
-            horometroRetorno: r.horometroRetorno ? Number(r.horometroRetorno) : undefined,
-            combustibleRetorno: r.combustibleRetorno || undefined,
-            // Los campos de devolución parcial aplican a consumibles y piezas de andamio.
-            ...(conSeguimiento && {
-              cantidadDevuelta: r.cantidadDevuelta !== '' ? Number(r.cantidadDevuelta) : undefined,
-              cerrar: r.cerrar || undefined,
-            }),
-          };
-        }),
-      };
-
-      try {
-        const recepcion =
-          modo === 'factura'
-            ? await crearFactura.mutateAsync({ facturaId: facturaSeleccionada!.id, data: dto })
-            : await crearCotizacion.mutateAsync(dto);
-        router.push(`/recepciones/${recepcion.id}`);
-      } catch (err: unknown) {
-        // El hook ya toasteó el error genérico; adicionalmente mostrar el mensaje inline
-        // si el backend retornó un 422 con detalle (ej. sobre-devolución de consumible).
-        const apiErr = err as { response?: { data?: { error?: { message?: string } } } };
-        const msg = apiErr?.response?.data?.error?.message;
-        if (msg) setBackendError(msg);
+      if (itemsIncluidos.some((r) => r.perdido && admitePerdidaUnitaria(r.item))) {
+        setPendienteConfirmar(data);
+        return;
       }
+
+      await enviar(data);
     },
     // Surface cualquier error de validación Zod del schema base (factura, etc.)
     // para que ningún click quede sin feedback.
@@ -277,7 +243,54 @@ function NuevaRecepcionPage() {
     },
   );
 
+  async function enviar(data: CrearRecepcionForm) {
+    const itemsIncluidos = rows.filter((r) => r.incluido);
+    const dto: CrearRecepcionDto = {
+      numeroActaFisico: data.numeroActaFisico || undefined,
+      horaRecepcion: data.horaRecepcion || undefined,
+      observaciones: data.observaciones || undefined,
+      items: itemsIncluidos.map((r) => {
+        const conSeguimiento = tieneSeguimientoPorCantidad(r.item);
+        // El backend rechaza perdido combinado con condición, horómetro o combustible.
+        if (r.perdido && admitePerdidaUnitaria(r.item)) {
+          return {
+            actaEntregaItemId: r.actaEntregaItemId,
+            observacionesRetorno: r.observacionesRetorno || undefined,
+            perdido: true,
+          };
+        }
+        return {
+          actaEntregaItemId: r.actaEntregaItemId,
+          condicionRetorno: r.condicionRetorno,
+          observacionesRetorno: r.observacionesRetorno || undefined,
+          horometroRetorno: r.horometroRetorno ? Number(r.horometroRetorno) : undefined,
+          combustibleRetorno: r.combustibleRetorno || undefined,
+          // Los campos de devolución parcial aplican a consumibles y piezas de andamio.
+          ...(conSeguimiento && {
+            cantidadDevuelta: r.cantidadDevuelta !== '' ? Number(r.cantidadDevuelta) : undefined,
+            cerrar: r.cerrar || undefined,
+          }),
+        };
+      }),
+    };
+
+    try {
+      const recepcion =
+        modo === 'factura'
+          ? await crearFactura.mutateAsync({ facturaId: facturaSeleccionada!.id, data: dto })
+          : await crearCotizacion.mutateAsync(dto);
+      router.push(`/recepciones/${recepcion.id}`);
+    } catch (err: unknown) {
+      // El hook ya toasteó el error genérico; adicionalmente mostrar el mensaje inline
+      // si el backend retornó un 422 con detalle (ej. sobre-devolución de consumible).
+      const apiErr = err as { response?: { data?: { error?: { message?: string } } } };
+      const msg = apiErr?.response?.data?.error?.message;
+      if (msg) setBackendError(msg);
+    }
+  }
+
   const itemsIncluidos = rows.filter((r) => r.incluido).length;
+  const itemsPerdidos = rows.filter((r) => r.incluido && r.perdido && admitePerdidaUnitaria(r.item));
   const canAdvance = !!origenSeleccionado && rows.length > 0 && itemsIncluidos > 0;
 
   function handleSeleccionarFactura(f: FacturaListItem) {
@@ -319,6 +332,12 @@ function NuevaRecepcionPage() {
       return acc;
     }, {}),
   );
+
+  function confirmarPerdidas() {
+    const data = pendienteConfirmar;
+    setPendienteConfirmar(null);
+    if (data) void enviar(data);
+  }
 
   return (
     <form onSubmit={onSubmit}>
@@ -665,6 +684,42 @@ function NuevaRecepcionPage() {
       )}
       {backendError && (
         <div className="text-xs text-danger mt-2 text-right">{backendError}</div>
+      )}
+
+      {pendienteConfirmar && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onMouseDown={(e) => { if (e.target === e.currentTarget) setPendienteConfirmar(null); }}
+        >
+          <div className="w-full max-w-md rounded-lg border border-bd bg-surface shadow-xl">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-bd">
+              <h3 className="text-sm font-semibold text-tx">Confirmar ítems perdidos</h3>
+              <button type="button" onClick={() => setPendienteConfirmar(null)} className="p-1 text-tx-3 hover:text-tx"><Icon name="x" size={16} /></button>
+            </div>
+            <div className="px-4 py-4 space-y-3 text-sm text-tx">
+              <p>Estos ítems se registrarán como perdidos y no volverán al inventario:</p>
+              <ul className="list-disc pl-5 space-y-0.5">
+                {itemsPerdidos.map((r) => {
+                  const info = describirItem(r.item);
+                  return (
+                    <li key={r.actaEntregaItemId}>
+                      {info.titulo}{info.codigo && <span className="font-mono text-xs text-tx-3"> · {info.codigo}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="text-xs text-tx-3">Solo un administrador puede revertir esta acción.</p>
+            </div>
+            <div className="flex justify-end gap-2 px-4 py-3 border-t border-bd">
+              <button type="button" onClick={() => setPendienteConfirmar(null)} className="px-3 py-1.5 rounded-md text-sm border border-bd text-tx-2 hover:bg-bg-sunken">
+                Cancelar
+              </button>
+              <button type="button" onClick={confirmarPerdidas} className="px-3 py-1.5 rounded-md text-sm font-medium bg-danger text-white hover:opacity-90">
+                Confirmar y registrar
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </form>
   );
