@@ -10,6 +10,9 @@ import { ItemsTabla } from '@/components/cotizaciones/detalle/ItemsTabla';
 import { ResumenLateral } from '@/components/cotizaciones/detalle/ResumenLateral';
 import { AccionesEstado } from '@/components/cotizaciones/detalle/AccionesEstado';
 import { VariantesCard } from '@/components/cotizaciones/detalle/VariantesCard';
+import { PerdidasCard } from '@/components/cotizaciones/detalle/PerdidasCard';
+import { Badge } from '@/components/ui/Badge';
+import { Icon } from '@/components/ui/Icon';
 import { HistorialAjustesCard } from '@/components/ajustes/HistorialAjustesCard';
 import { DepositoPanel } from '@/components/cotizaciones/DepositoPanel';
 import { EquiposNoDisponiblesBanner } from '@/components/cotizaciones/EquiposNoDisponiblesBanner';
@@ -49,6 +52,7 @@ export default function CotizacionDetallePage({ params }: { params: Promise<{ id
   // Los botones de escritura se ocultan en VISUALIZADOR. El sidebar de Cliente,
   // fechas y timeline sigue visible — lectura para todos.
   const puedeEscribir = user?.rol !== 'VISUALIZADOR';
+  const sinPrecio = cot.esVentaPerdida ? cot.items.filter((i) => Number(i.tarifaAplicada) === 0).length : 0;
 
   return (
     <div>
@@ -60,6 +64,7 @@ export default function CotizacionDetallePage({ params }: { params: Promise<{ id
             <span className="text-tx-3">·</span>
             <span className="font-mono text-xs">{formatDate(cot.fechaCreacion)}</span>
             <CotizacionStatusBadge estado={cot.estado} />
+            {cot.esVentaPerdida && <Badge status="Venta por pérdida" kind="accent" />}
           </span>
         }
         back
@@ -71,6 +76,16 @@ export default function CotizacionDetallePage({ params }: { params: Promise<{ id
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
         <div className="lg:col-span-2 space-y-4">
           <EquiposNoDisponiblesBanner cotizacion={cot} />
+
+          {sinPrecio > 0 && cot.estado !== 'APROBADA' && (
+            <div className="flex items-start gap-2 rounded-md border border-warn-soft bg-warn-soft p-3 text-sm text-warn">
+              <span className="mt-0.5 shrink-0"><Icon name="alertTriangle" size={14} /></span>
+              <p>
+                {sinPrecio === 1 ? 'Hay 1 línea sin precio' : `Hay ${sinPrecio} líneas sin precio`} ($0.00).
+                Gerencia debe definir el precio de venta antes de aprobar la cotización.
+              </p>
+            </div>
+          )}
 
           <ItemsTabla cotizacion={cot} />
 
@@ -96,6 +111,8 @@ export default function CotizacionDetallePage({ params }: { params: Promise<{ id
               )}
             </div>
           )}
+
+          <PerdidasCard cotizacionId={cot.id} esVentaPerdida={cot.esVentaPerdida} />
 
           <VariantesCard cotizacion={cot} />
 

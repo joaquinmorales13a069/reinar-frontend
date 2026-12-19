@@ -358,7 +358,7 @@ export function EquipoForm(props: Props) {
             />
           </div>
 
-          {!isNew && (
+          {!isNew && props.equipo.estado !== 'PERDIDO' && (
             <div>
               <label className={labelCls}>Estado</label>
               <select className={inputOk} {...register('estado')}>

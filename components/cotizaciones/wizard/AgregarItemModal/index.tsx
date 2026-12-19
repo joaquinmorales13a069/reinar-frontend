@@ -26,10 +26,15 @@ type Props = {
   cotizacionId: string;
   onClose: () => void;
   onAgregarLocal?: (dto: AgregarItemDto, descripcion: string) => void;
+  // Una venta por pérdida solo admite líneas libres: no hay catálogo ni inventario que mover.
+  soloLineasLibres?: boolean;
 };
 
-export function AgregarItemModal({ cotizacionId, onClose, onAgregarLocal }: Props) {
-  const [tab, setTab] = useState<TabId>('EQUIPO');
+const TABS_LINEAS_LIBRES: TabId[] = ['SERVICIO', 'CUSTOM'];
+
+export function AgregarItemModal({ cotizacionId, onClose, onAgregarLocal, soloLineasLibres }: Props) {
+  const tabs = soloLineasLibres ? TABS.filter((t) => TABS_LINEAS_LIBRES.includes(t.id)) : TABS;
+  const [tab, setTab] = useState<TabId>(tabs[0].id);
 
   const childProps = { cotizacionId, onAdded: onClose, onAgregarLocal };
 
@@ -51,7 +56,7 @@ export function AgregarItemModal({ cotizacionId, onClose, onAgregarLocal }: Prop
         </div>
 
         <div className="flex gap-1 px-4 pt-3 overflow-x-auto">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.id}
               type="button"

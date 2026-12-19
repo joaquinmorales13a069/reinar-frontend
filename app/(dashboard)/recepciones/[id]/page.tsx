@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
+import { Badge } from '@/components/ui/Badge';
 import { CondicionBadge } from '@/components/actas-recepciones/CondicionBadge';
 import { describirItem } from '@/components/actas-recepciones/ItemRow';
 import { useRecepcion, useDescargarRecepcionPdf } from '@/hooks/use-recepciones';
@@ -94,7 +95,12 @@ export default function RecepcionDetallePage({ params }: { params: Promise<{ id:
                     </td>
                     <td className="px-3 py-2 font-mono text-xs">{it.actaEntregaItem.actaEntrega.numeroActa}</td>
                     <td className="px-3 py-2"><CondicionBadge condicion={it.actaEntregaItem.condicionSalida} /></td>
-                    <td className="px-3 py-2"><CondicionBadge condicion={it.condicionRetorno} /></td>
+                    <td className="px-3 py-2">
+                      {/* Lo perdido no se recibió: mostrar su condición de retorno sería engañoso. */}
+                      {it.actaEntregaItem.estado === 'PERDIDO'
+                        ? <Badge status="Perdido" kind="danger" />
+                        : <CondicionBadge condicion={it.condicionRetorno} />}
+                    </td>
                     <td className="px-3 py-2 font-mono text-xs">{it.horometroRetorno ?? '—'}</td>
                     <td className="px-3 py-2 font-mono text-xs">{it.combustibleRetorno ?? '—'}</td>
                     <td className="px-3 py-2 text-xs text-tx-2 max-w-xs truncate">{it.observacionesRetorno ?? '—'}</td>

@@ -353,6 +353,7 @@ export function Step2Items({ cotizacion, onBack, onNext }: Props) {
       {modal && (
         <AgregarItemModal
           cotizacionId={cotizacion.id}
+          soloLineasLibres={cotizacion.esVentaPerdida}
           onClose={() => setModal(false)}
         />
       )}

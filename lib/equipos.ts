@@ -5,6 +5,7 @@ export const ESTADO_LABELS: Record<EstadoEquipo, string> = {
   RENTADO: 'Rentado',
   MANTENIMIENTO: 'Mantenimiento',
   USO_INTERNO: 'Uso interno',
+  PERDIDO: 'Perdido',
   INACTIVO: 'Inactivo',
 };
 
@@ -16,6 +17,7 @@ export const ESTADO_BADGE_KIND: Record<EstadoEquipo, 'ok' | 'warn' | 'danger' | 
   RENTADO: 'info',
   MANTENIMIENTO: 'warn',
   USO_INTERNO: 'neutral',
+  PERDIDO: 'danger',
   INACTIVO: 'danger',
 };
 

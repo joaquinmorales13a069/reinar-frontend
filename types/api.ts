@@ -136,6 +136,7 @@ export type EstadoEquipo =
   | 'RENTADO'        // gestionado por el módulo de cotizaciones
   | 'MANTENIMIENTO'  // gestionado por el módulo de mantenimientos
   | 'USO_INTERNO'
+  | 'PERDIDO'        // lo fija la recepción; solo sale a DISPONIBLE o INACTIVO
   | 'INACTIVO';
 
 // Solo estos 3 estados son cambiables desde la UI; el backend valida los otros
@@ -153,6 +154,8 @@ export type Equipo = {
   categoriaId: string;
   categoria?: { id: string; nombre: string };
   estado: EstadoEquipo;
+  // Solo viene en el detalle y es no nula únicamente con estado PERDIDO.
+  perdidaActual?: PerdidaActual | null;
   marca: string | null;
   modelo: string | null;
   anoFabricacion: number | null;
@@ -339,6 +342,7 @@ export type EstadoHerramienta =
   | 'RENTADA'       // gestionado por actas
   | 'MANTENIMIENTO' // gestionado por el módulo de mantenimientos
   | 'USO_INTERNO'
+  | 'PERDIDO'       // la fija la recepción; solo sale a DISPONIBLE o INACTIVO
   | 'INACTIVO';
 
 // Subconjunto de estados que el backend acepta vía PATCH /unidades/:id/estado.
@@ -383,6 +387,7 @@ export type HerramientaUnidad = {
   codigoInterno: string;
   herramientaTipoId: string;
   estado: EstadoHerramienta;
+  perdidaActual?: PerdidaActual | null;
   notas: string | null;
   bodegaId: string;
   bodega?: { id: string; nombre: string; parentId: string | null };
@@ -848,6 +853,7 @@ export type Cotizacion = {
   total: string;
   notas: string | null;
   notasInternas: string | null;
+  esVentaPerdida: boolean;
   fechaCreacion: string;
   fechaEnvio: string | null;
   fechaVencimiento: string;
@@ -1202,7 +1208,7 @@ export type Factura = {
   cliente: Cliente;
   cotizacion: Pick<
     Cotizacion,
-    'id' | 'numeroCotizacion' | 'items'
+    'id' | 'numeroCotizacion' | 'items' | 'esVentaPerdida'
   > & {
     items: CotizacionItem[];
     // Cliente original de la cotización — puede diferir de `factura.cliente`
@@ -1359,7 +1365,7 @@ export type FiltrosPagos = {
 export type ActaItemTipo = 'EQUIPO' | 'HERRAMIENTA' | 'CONSUMIBLE' | 'PIEZA';
 export type CondicionItem = 'BUENO' | 'REGULAR' | 'MALO';
 export type EstadoActa = 'PENDIENTE' | 'DESPACHADO' | 'ENTREGADO' | 'DEVUELTA_PARCIAL' | 'DEVUELTO';
-export type EstadoActaItem = 'PENDIENTE_DEVOLUCION' | 'DEVUELTO';
+export type EstadoActaItem = 'PENDIENTE_DEVOLUCION' | 'DEVUELTO' | 'PERDIDO';
 
 export type ActaItem = {
   id: string;
@@ -1665,6 +1671,8 @@ export type CrearRecepcionDto = {
     observacionesRetorno?: string;
     horometroRetorno?: number;
     combustibleRetorno?: string;
+    // Solo equipos y unidades de herramienta; excluye condición, horómetro y combustible.
+    perdido?: boolean;
     // Para ítems CONSUMIBLE y PIEZA de andamio (devolución parcial acumulativa) —
     // el backend ignora estos campos en equipos/herramientas (indivisibles).
     // Si se omite cantidadDevuelta, el backend devuelve la totalidad del pendiente y cierra.
@@ -2328,3 +2336,45 @@ export type RealizarDevolucionDto = {
   fechaRealizada: string;
   notas?: string;
 };
+
+// ─── Pérdidas de inventario ──────────────────────────────────────────
+
+export type EstadoFacturacionPerdida = 'PENDIENTE' | 'NO_SE_COBRA' | 'EN_COTIZACION' | 'FACTURADA';
+
+export type PerdidaInventario = {
+  id: string;
+  createdAt: string;
+  usuarioId: string;
+  actaEntregaItemId: string;
+  actaRecepcionId: string;
+  cotizacionOrigenId: string;
+  clienteId: string;
+  equipoId: string | null;
+  herramientaUnidadId: string | null;
+  piezaTipoId: string | null;
+  cantidad: number;
+  cotizacionVentaItemId: string | null;
+  noSeCobra: boolean;
+  motivoNoCobro: string | null;
+  noCobroPorId: string | null;
+  noCobroFecha: string | null;
+  equipo: { id: string; nombre: string; codigo: string } | null;
+  herramientaUnidad: { id: string; codigoInterno: string; herramientaTipo: { nombre: string } } | null;
+  piezaTipo: { id: string; nombre: string } | null;
+  actaEntregaItem: { id: string; actaEntrega: { numeroActa: string } };
+  noCobroPor: { id: string; nombre: string } | null;
+  cotizacionVentaItem: {
+    id: string;
+    cotizacion: {
+      id: string;
+      numeroCotizacion: string;
+      estado: EstadoCotizacion;
+      factura: { id: string; numeroFactura: string; estado: EstadoFactura } | null;
+    };
+  } | null;
+};
+
+export type PerdidaConEstado = PerdidaInventario & { estadoFacturacion: EstadoFacturacionPerdida };
+
+// Pérdida vigente de un equipo o unidad, tal como la devuelven sus endpoints de detalle.
+export type PerdidaActual = PerdidaConEstado & { clienteNombre: string; fecha: string };

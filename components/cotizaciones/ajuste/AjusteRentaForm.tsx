@@ -708,6 +708,7 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
       {modalAbierto && (
         <AgregarItemModal
           cotizacionId={cotizacion.id}
+          soloLineasLibres={cotizacion.esVentaPerdida}
           onClose={() => setModalAbierto(false)}
           onAgregarLocal={agregarLocal}
         />

@@ -90,7 +90,7 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
   if (cotizacion.estado === 'BORRADOR') {
     botones = (
       <>
-        <button
+        {!cotizacion.esVentaPerdida && <button
           type="button"
           disabled={crearVariante.isPending || varianteAprobada}
           title={varianteAprobada ? 'Ya existe una variante aprobada de este número' : undefined}
@@ -98,7 +98,7 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
           onClick={() => { void nuevaVariante(); }}
         >
           <Icon name="copy" size={14} /> {crearVariante.isPending ? 'Creando…' : 'Crear variante'}
-        </button>
+        </button>}
         <Link href={`/cotizaciones/${cotizacion.id}/editar`} className={`${btnBase} border border-bd text-tx-2 hover:bg-bg-sunken`}>
           <Icon name="edit" size={14} /> Editar
         </Link>
@@ -117,7 +117,7 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
   } else if (cotizacion.estado === 'ENVIADA') {
     botones = (
       <>
-        <button
+        {!cotizacion.esVentaPerdida && <button
           type="button"
           disabled={crearVariante.isPending || varianteAprobada}
           title={varianteAprobada ? 'Ya existe una variante aprobada de este número' : undefined}
@@ -125,7 +125,7 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
           onClick={() => { void nuevaVariante(); }}
         >
           <Icon name="copy" size={14} /> {crearVariante.isPending ? 'Creando…' : 'Crear variante'}
-        </button>
+        </button>}
         <button type="button" className={`${btnBase} border border-bd text-danger hover:bg-danger-soft`} onClick={() => setConfirm('rechazar')}>
           <Icon name="x" size={14} /> Rechazar
         </button>
@@ -194,7 +194,7 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
       {/* Cotización aprobada: el despacho puede arrancar aunque aún no exista
           factura (flujo cotización-first) — se ofrece junto al link/botón de
           factura, no en su lugar. */}
-      {cotizacion.estado === 'APROBADA' && puedeEscribir && (
+      {cotizacion.estado === 'APROBADA' && puedeEscribir && !cotizacion.esVentaPerdida && (
         <button
           type="button"
           className={`${btnBase} border border-bd text-tx-2 hover:bg-bg-sunken`}
@@ -203,7 +203,7 @@ export function AccionesEstado({ cotizacion }: { cotizacion: Cotizacion }) {
           <Icon name="package" size={14} /> Crear acta de entrega
         </button>
       )}
-      {cotizacion.estado === 'APROBADA' && puedeAjustar && (
+      {cotizacion.estado === 'APROBADA' && puedeAjustar && !cotizacion.esVentaPerdida && (
         <Link href={`/cotizaciones/${cotizacion.id}/ajustar`} className={`${btnBase} border border-bd text-tx-2 hover:bg-bg-sunken`}>
           <Icon name="edit" size={14} /> Ajustar renta
         </Link>
