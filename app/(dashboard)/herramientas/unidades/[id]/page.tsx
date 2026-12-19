@@ -12,6 +12,7 @@ import { Icon } from '@/components/ui/Icon';
 import { MoverBodegaPanel } from '@/components/ui/MoverBodegaPanel';
 import { UnidadEstadoSelector } from '@/components/herramientas/UnidadEstadoSelector';
 import { UnidadMantenimientosCard } from '@/components/herramientas/UnidadMantenimientosCard';
+import { PerdidaActualCard } from '@/components/inventario/PerdidaActualCard';
 import { HistorialRentasCard } from '@/components/inventario/HistorialRentasCard';
 import {
   useHerramientaTipo,
@@ -62,6 +63,8 @@ function UnidadDetalleClient({ unidadId }: { unidadId: string }) {
   const [moverAbierto, setMoverAbierto] = useState(false);
 
   const puedeCambiar = puedeEjecutar('cambiarEstadoUnidad', rol);
+  // Una unidad PERDIDO solo la reabre ADMIN; el selector queda oculto al resto.
+  const puedeCambiarEstado = (u: { estado: string }) => puedeCambiar && (u.estado !== 'PERDIDO' || rol === 'ADMIN');
 
   if (!tipoId || loadingTipo || loadingUnidades) {
     return <div className="flex justify-center p-12"><Spinner /></div>;
@@ -149,7 +152,9 @@ function UnidadDetalleClient({ unidadId }: { unidadId: string }) {
             </dl>
           </div>
 
-          {puedeCambiar && (
+          {unidad.perdidaActual && <PerdidaActualCard perdida={unidad.perdidaActual} />}
+
+          {puedeCambiarEstado(unidad) && (
             <div className="rounded-lg border border-bd bg-surface p-4">
               <h3 className="font-semibold text-tx mb-3">Cambiar estado</h3>
               <UnidadEstadoSelector

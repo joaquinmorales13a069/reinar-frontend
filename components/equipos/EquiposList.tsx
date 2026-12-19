@@ -38,6 +38,7 @@ const ESTADOS_FILTRABLES: { label: string; value: EstadoEquipo }[] = [
   { label: 'Rentados', value: 'RENTADO' },
   { label: 'Mantenim.', value: 'MANTENIMIENTO' },
   { label: 'Uso interno', value: 'USO_INTERNO' },
+  { label: 'Perdidos', value: 'PERDIDO' },
 ];
 
 export function EquiposList() {

@@ -13,7 +13,7 @@ import {
 import { useAuthStore } from '@/stores/auth.store';
 import type { EstadoFacturacionPerdida, PerdidaConEstado } from '@/types/api';
 
-const ESTADO_META: Record<EstadoFacturacionPerdida, { label: string; kind: 'warn' | 'neutral' | 'info' | 'ok' }> = {
+export const ESTADO_META: Record<EstadoFacturacionPerdida, { label: string; kind: 'warn' | 'neutral' | 'info' | 'ok' }> = {
   PENDIENTE: { label: 'Pendiente de cobro', kind: 'warn' },
   NO_SE_COBRA: { label: 'No se cobrará', kind: 'neutral' },
   EN_COTIZACION: { label: 'En cotización de venta', kind: 'info' },

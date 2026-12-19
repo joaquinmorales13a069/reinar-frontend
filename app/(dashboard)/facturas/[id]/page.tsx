@@ -79,7 +79,9 @@ export default function FacturaDetallePage({ params }: { params: Promise<{ id: s
   // VISUALIZADOR no puede crear ni modificar registros.
   const puedeEscribir = user && user.rol !== 'VISUALIZADOR';
   // Sin período de renta el backend rechaza la emisión (422) — bloqueamos antes.
-  const faltaPeriodo = !factura.periodoRentaInicio || !factura.periodoRentaFin;
+  // La venta por pérdida no tiene período de renta: no se exige ni se muestra.
+  const faltaPeriodo =
+    !factura.cotizacion.esVentaPerdida && (!factura.periodoRentaInicio || !factura.periodoRentaFin);
   // SUJETO_EXCLUIDO histórico (FSE) no se emite desde ventas — se gestiona en
   // Compras. FEX (fase 2) ya no se bloquea: emite, pero exige datos de
   // exportación (ver faltanDatosExportacion) antes de poder emitir.
@@ -255,7 +257,7 @@ export default function FacturaDetallePage({ params }: { params: Promise<{ id: s
         </div>
         <div className="space-y-4">
           <ProgresoCobroCard factura={factura} />
-          <PeriodoFacturaCard factura={factura} />
+          {!factura.cotizacion.esVentaPerdida && <PeriodoFacturaCard factura={factura} />}
           <ActaFisicaCard factura={factura} />
           <ActasVinculadasCard factura={factura} puedeEscribir={!!puedeEscribir} />
         </div>

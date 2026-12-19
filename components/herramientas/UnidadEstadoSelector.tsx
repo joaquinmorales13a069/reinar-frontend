@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ConfirmRow } from '@/components/ui/ConfirmRow';
+import { useAuthStore } from '@/stores/auth.store';
 import { useCambiarEstadoUnidad } from '@/hooks/use-herramientas';
 import { ESTADO_HERRAMIENTA_LABEL } from '@/lib/herramientas';
 import type { EstadoHerramienta, EstadoUnidadEditable } from '@/types/api';
@@ -30,7 +31,15 @@ type Props = {
 
 export function UnidadEstadoSelector({ unidadId, tipoId, estadoActual }: Props) {
   const cambiar = useCambiarEstadoUnidad();
+  const rol = useAuthStore((s) => s.user?.rol);
   const [confirmEstado, setConfirmEstado] = useState<EstadoUnidadEditable | null>(null);
+
+  // Desde PERDIDO solo se reabre a DISPONIBLE o INACTIVO (regla del backend).
+  const estadosOfrecidos =
+    estadoActual === 'PERDIDO' ? ESTADOS_EDITABLES.filter((e) => e === 'DISPONIBLE' || e === 'INACTIVO') : ESTADOS_EDITABLES;
+
+  // El backend rechaza con 403 a quien no sea ADMIN; no ofrecemos un selector que fallaría.
+  if (estadoActual === 'PERDIDO' && rol !== 'ADMIN') return null;
 
   // RENTADA no se ofrece como opción — lo gestiona el sistema
   // (actas). Mostramos un aviso en lugar del selector.
@@ -45,7 +54,7 @@ export function UnidadEstadoSelector({ unidadId, tipoId, estadoActual }: Props) 
   return (
     <>
       <div className="flex items-center gap-2 text-sm">
-        {ESTADOS_EDITABLES.map((e) => (
+        {estadosOfrecidos.map((e) => (
           <button
             key={e}
             type="button"

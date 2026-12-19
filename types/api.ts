@@ -154,6 +154,8 @@ export type Equipo = {
   categoriaId: string;
   categoria?: { id: string; nombre: string };
   estado: EstadoEquipo;
+  // Solo viene en el detalle y es no nula únicamente con estado PERDIDO.
+  perdidaActual?: PerdidaActual | null;
   marca: string | null;
   modelo: string | null;
   anoFabricacion: number | null;
@@ -385,6 +387,7 @@ export type HerramientaUnidad = {
   codigoInterno: string;
   herramientaTipoId: string;
   estado: EstadoHerramienta;
+  perdidaActual?: PerdidaActual | null;
   notas: string | null;
   bodegaId: string;
   bodega?: { id: string; nombre: string; parentId: string | null };
@@ -1205,7 +1208,7 @@ export type Factura = {
   cliente: Cliente;
   cotizacion: Pick<
     Cotizacion,
-    'id' | 'numeroCotizacion' | 'items'
+    'id' | 'numeroCotizacion' | 'items' | 'esVentaPerdida'
   > & {
     items: CotizacionItem[];
     // Cliente original de la cotización — puede diferir de `factura.cliente`

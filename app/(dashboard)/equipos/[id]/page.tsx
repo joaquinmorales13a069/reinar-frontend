@@ -13,6 +13,7 @@ import { MoverBodegaPanel } from '@/components/ui/MoverBodegaPanel';
 import { EquipoCategoriaBadge } from '@/components/equipos/EquipoCategoriaBadge';
 import { EquipoImagenUpload } from '@/components/equipos/EquipoImagenUpload';
 import { EquipoMantenimientosResumen } from '@/components/equipos/EquipoMantenimientosResumen';
+import { PerdidaActualCard } from '@/components/inventario/PerdidaActualCard';
 import { HistorialRentasCard } from '@/components/inventario/HistorialRentasCard';
 import {
   useEquipo,
@@ -60,7 +61,9 @@ function EquipoDetalleClient({ id }: { id: string }) {
 
   const puedeEditar = puedeEjecutar('editar', rol);
   const puedeSubirImagen = puedeEjecutar('subirImagen', rol);
-  const puedeCambiarEstado = puedeEjecutar('cambiarEstado', rol);
+  const estaPerdido = equipo?.estado === 'PERDIDO';
+  // Sacar un equipo de PERDIDO solo lo hace ADMIN (el backend responde 403 al resto).
+  const puedeCambiarEstado = puedeEjecutar('cambiarEstado', rol) && (!estaPerdido || rol === 'ADMIN');
 
   if (isLoading) {
     return (
@@ -143,7 +146,10 @@ function EquipoDetalleClient({ id }: { id: string }) {
       {puedeCambiarEstado && equipo.estado !== 'RENTADO' && (
         <div className="flex flex-wrap items-center gap-2 mb-4 text-sm">
           <span className="text-xs text-tx-3 mr-1">Cambiar estado:</span>
-          {(['DISPONIBLE', 'USO_INTERNO', 'INACTIVO'] as const).map((e) => (
+          {(estaPerdido
+            ? (['DISPONIBLE', 'INACTIVO'] as const)
+            : (['DISPONIBLE', 'USO_INTERNO', 'INACTIVO'] as const)
+          ).map((e) => (
             <button
               key={e}
               type="button"
@@ -259,6 +265,7 @@ function EquipoDetalleClient({ id }: { id: string }) {
         </div>
 
         <div className="flex flex-col gap-4">
+          {equipo.perdidaActual && <PerdidaActualCard perdida={equipo.perdidaActual} />}
           <div className="rounded-lg border border-bd bg-surface p-4">
             <h3 className="font-semibold text-tx mb-3">Tarifas vigentes</h3>
             <div className="grid grid-cols-3 gap-3">
