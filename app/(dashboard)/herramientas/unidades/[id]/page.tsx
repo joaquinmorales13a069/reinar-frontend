@@ -168,7 +168,7 @@ function UnidadDetalleClient({ unidadId }: { unidadId: string }) {
           <div className="rounded-lg border border-bd bg-surface p-4">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-semibold text-tx">Ubicación física</h3>
-              {puedeCambiar && unidad.estado !== 'RENTADA' && !moverAbierto && (
+              {puedeCambiar && unidad.estado !== 'RENTADA' && unidad.estado !== 'PERDIDO' && !moverAbierto && (
                 <button type="button" className={btnSec} onClick={() => setMoverAbierto(true)}>
                   <Icon name="refresh" size={12} /> Mover
                 </button>
