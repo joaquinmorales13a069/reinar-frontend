@@ -340,7 +340,7 @@ export type EstadoHerramienta =
   | 'RENTADA'       // gestionado por actas
   | 'MANTENIMIENTO' // gestionado por el módulo de mantenimientos
   | 'USO_INTERNO'
-  | 'PERDIDA'       // la fija la recepción; solo sale a DISPONIBLE o INACTIVO
+  | 'PERDIDO'       // la fija la recepción; solo sale a DISPONIBLE o INACTIVO
   | 'INACTIVO';
 
 // Subconjunto de estados que el backend acepta vía PATCH /unidades/:id/estado.

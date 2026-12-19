@@ -5,7 +5,7 @@ export const ESTADO_HERRAMIENTA_LABEL: Record<EstadoHerramienta, string> = {
   RENTADA: 'Rentada',
   MANTENIMIENTO: 'Mantenimiento',
   USO_INTERNO: 'Uso interno',
-  PERDIDA: 'Perdida',
+  PERDIDO: 'Perdida',
   INACTIVO: 'Inactiva',
 };
 
@@ -17,7 +17,7 @@ export const ESTADO_HERRAMIENTA_KIND: Record<
   RENTADA: 'info',
   MANTENIMIENTO: 'warn',
   USO_INTERNO: 'neutral',
-  PERDIDA: 'danger',
+  PERDIDO: 'danger',
   INACTIVO: 'danger',
 };
 
