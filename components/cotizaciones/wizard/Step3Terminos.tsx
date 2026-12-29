@@ -87,7 +87,8 @@ export function Step3Terminos({ cotizacion, onBack, onNext }: Props) {
           periodoRentaInicio: values.periodoRentaInicio || null,
           periodoRentaFin: values.periodoRentaFin || null,
         }),
-        depositoMonto: values.depositoModo === 'MONTO' ? (values.depositoMonto ?? undefined) : undefined,
+        // null y no undefined: con undefined el backend conservaba el depósito anterior.
+        depositoMonto: values.depositoModo === 'MONTO' ? values.depositoMonto : null,
       },
     });
     onNext();

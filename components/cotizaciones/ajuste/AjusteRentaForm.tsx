@@ -22,6 +22,7 @@ import {
 import { AgregarItemModal } from '@/components/cotizaciones/wizard/AgregarItemModal';
 import { usePreviewAjuste, useAplicarAjuste } from '@/hooks/use-ajustes';
 import { fechaSVToIso, formatCurrency } from '@/lib/utils';
+import { llevaPeriodoRenta } from '@/lib/periodo-renta';
 import { cantidadConUnidad, cantidadValida, mensajeCantidad, pasoCantidad } from '@/lib/cantidad';
 import type {
   AgregarItemDto,
@@ -75,8 +76,9 @@ function crearAjusteSchema(topes: Map<string, Tope>, tipos: Map<string, TipoItem
             .refine((v) => /[1-9]/.test(v), 'La tarifa debe ser mayor a 0'),
         }),
       ),
-      periodoRentaInicio: z.string().min(1, 'La fecha de inicio es requerida'),
-      periodoRentaFin: z.string().min(1, 'La fecha de fin es requerida'),
+      // Si son obligatorias depende de los ítems que queden: eso se valida fuera del schema.
+      periodoRentaInicio: z.string(),
+      periodoRentaFin: z.string(),
       motivo: z
         .string()
         .trim()
@@ -99,6 +101,13 @@ function crearAjusteSchema(topes: Map<string, Tope>, tipos: Map<string, TipoItem
           });
         }
       });
+      if (!data.periodoRentaInicio !== !data.periodoRentaFin) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['periodoRentaFin'],
+          message: 'Completá la fecha de inicio y la de fin',
+        });
+      }
       // YYYY-MM-DD compara bien como string.
       if (data.periodoRentaInicio && data.periodoRentaFin && data.periodoRentaFin < data.periodoRentaInicio) {
         ctx.addIssue({
@@ -184,8 +193,8 @@ function construirInput(
   const fechasCambian = data.periodoRentaInicio !== fechasDefault.inicio || data.periodoRentaFin !== fechasDefault.fin;
   if (items.length === 0 && eliminados.size === 0 && agregados.length === 0 && !fechasCambian) return null;
   return {
-    periodoRentaInicio: fechaSVToIso(data.periodoRentaInicio),
-    periodoRentaFin: fechaSVToIso(data.periodoRentaFin),
+    periodoRentaInicio: data.periodoRentaInicio ? fechaSVToIso(data.periodoRentaInicio) : null,
+    periodoRentaFin: data.periodoRentaFin ? fechaSVToIso(data.periodoRentaFin) : null,
     items,
     itemsEliminados: [...eliminados],
     itemsAgregados: agregados.map(dtoDeAgregado),
@@ -329,8 +338,17 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
   const valores = useWatch({ control });
   const parseado = schema.safeParse({ ...valores, motivo: MOTIVO_PREVIEW });
   const agregadosValidos = agregados.every(agregadoValido);
-  const valido = parseado.success && agregadosValidos;
-  const input = parseado.success && agregadosValidos
+  // Misma regla que el backend: con equipo en renta o en una renovación, el período es obligatorio.
+  const exigePeriodo = !!cotizacion.actaEntregaOrigenId || llevaPeriodoRenta({
+    esVentaPerdida: cotizacion.esVentaPerdida,
+    items: [
+      ...cotizacion.items.filter((it) => !eliminados.has(it.id) && !(it.cuerpoItemPadreId && eliminados.has(it.cuerpoItemPadreId))),
+      ...agregados.map((a) => a.dto),
+    ],
+  });
+  const faltaPeriodo = exigePeriodo && !valores.periodoRentaInicio && !valores.periodoRentaFin;
+  const valido = parseado.success && agregadosValidos && !faltaPeriodo;
+  const input = parseado.success && valido
     ? construirInput(originales, parseado.data, eliminados, agregados, { inicio: fechaInicioDefault, fin: fechaFinDefault })
     : null;
   const sinCambios = valido && input === null;
@@ -634,7 +652,8 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
             <div>
               <label className="block text-xs text-tx-3 mb-1">Inicio</label>
-              <input type="date" {...register('periodoRentaInicio')} className={`${inputBase} font-mono`} />
+              {/* deps: el error de las fechas vive en "Fin" y RHF solo revalida el campo que cambió. */}
+              <input type="date" {...register('periodoRentaInicio', { deps: ['periodoRentaFin'] })} className={`${inputBase} font-mono`} />
               {errors.periodoRentaInicio && (
                 <p className="text-xs text-danger mt-1">{errors.periodoRentaInicio.message}</p>
               )}
@@ -646,6 +665,12 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
                 <p className="text-xs text-danger mt-1">{errors.periodoRentaFin.message}</p>
               )}
             </div>
+            {faltaPeriodo && (
+              <p className="sm:col-span-2 text-xs text-danger">Indicá el período: la cotización incluye equipo en renta.</p>
+            )}
+            {!exigePeriodo && (
+              <p className="sm:col-span-2 text-xs text-tx-3">Período opcional: no hay equipo en renta. Si lo dejás vacío, no sale en el DTE.</p>
+            )}
             <div className="sm:col-span-2">
               <label className="block text-xs text-tx-3 mb-1">Motivo</label>
               <textarea

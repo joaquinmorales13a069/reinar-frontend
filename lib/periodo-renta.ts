@@ -14,6 +14,6 @@ export function textoPeriodoRenta(
 }
 
 // Servicios, consumibles e ítems libres no se rentan: sin inventario de renta no se pide período.
-export function llevaPeriodoRenta(cot: Pick<Cotizacion, 'items' | 'esVentaPerdida'>): boolean {
+export function llevaPeriodoRenta(cot: { esVentaPerdida: boolean; items: { tipo: TipoItemCotizacion }[] }): boolean {
   return !cot.esVentaPerdida && cot.items.some((i) => TIPOS_RENTA.includes(i.tipo));
 }
