@@ -906,7 +906,8 @@ export type CrearCotizacionDto = {
   fechaVencimiento?: string;
   // Mutuamente excluyentes — validado por Zod y por el backend.
   depositoPorcentaje?: number;
-  depositoMonto?: number;
+  // null quita el depósito; omitirlo lo deja como está.
+  depositoMonto?: number | null;
   // YYYY-MM-DD plano (el backend lo ancla a medianoche SV). Van las dos o ninguna; null limpia.
   periodoRentaInicio?: string | null;
   periodoRentaFin?: string | null;
@@ -2222,8 +2223,9 @@ export type ItemAjusteInput = {
 
 export type AjusteInput = {
   motivo: string;
-  periodoRentaInicio: string;
-  periodoRentaFin: string;
+  // null solo si no queda equipo en renta.
+  periodoRentaInicio: string | null;
+  periodoRentaFin: string | null;
   items: ItemAjusteInput[];
   itemsEliminados?: string[];
   itemsAgregados?: AgregarItemDto[];
@@ -2272,8 +2274,8 @@ export type AjusteCotizacion = {
   diferencia: string;
   periodoRentaInicioAnterior: string | null;
   periodoRentaFinAnterior: string | null;
-  periodoRentaInicioNuevo: string;
-  periodoRentaFinNuevo: string;
+  periodoRentaInicioNuevo: string | null;
+  periodoRentaFinNuevo: string | null;
   itemsAnteriores: ItemSnapshot[];
   itemsNuevos: ItemSnapshot[];
   dteIdAnulado: string | null;
