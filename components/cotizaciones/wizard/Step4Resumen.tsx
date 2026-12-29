@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 import { FormSection } from '@/components/ui/FormSection';
 import { useCambiarEstadoCotizacion } from '@/hooks/use-cotizaciones';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { llevaPeriodoRenta, textoPeriodoRenta } from '@/lib/periodo-renta';
 import type { Cotizacion } from '@/types/api';
 import { EquiposNoDisponiblesBanner } from '../EquiposNoDisponiblesBanner';
 import { PiezaCuerpoRow } from '../items/PiezaCuerpoRow';
@@ -43,6 +44,8 @@ export function Step4Resumen({ cotizacion, onBack }: Props) {
     cotizacion.cliente.razonSocial ??
     `${cotizacion.cliente.nombre ?? ''} ${cotizacion.cliente.apellido ?? ''}`.trim();
 
+  const periodoRenta = textoPeriodoRenta(cotizacion)?.replace('Período de renta: ', '');
+
   return (
     <div className="space-y-6">
       <EquiposNoDisponiblesBanner cotizacion={cotizacion} />
@@ -53,6 +56,12 @@ export function Step4Resumen({ cotizacion, onBack }: Props) {
           <dt className="text-tx-3">Proyecto</dt><dd className="text-tx">{cotizacion.proyecto?.nombre ?? '—'}</dd>
           <dt className="text-tx-3">Vencimiento</dt>
           <dd className="text-tx font-mono">{formatDate(cotizacion.fechaVencimiento)}</dd>
+          {(periodoRenta || llevaPeriodoRenta(cotizacion)) && (
+            <>
+              <dt className="text-tx-3">Período de renta</dt>
+              <dd className={periodoRenta ? 'text-tx' : 'text-warn'}>{periodoRenta ?? 'Sin definir'}</dd>
+            </>
+          )}
           <dt className="text-tx-3">Tipo DTE</dt>
           <dd className="text-tx">{cotizacion.tipoDocumentoFiscal ?? '—'}</dd>
           <dt className="text-tx-3">Firma en PDF</dt>

@@ -7,7 +7,8 @@ import { Icon } from '@/components/ui/Icon';
 import { FormSection } from '@/components/ui/FormSection';
 import { useActualizarCotizacion } from '@/hooks/use-cotizaciones';
 import { step3Schema } from '@/lib/schemas/cotizacion';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, isoToFechaSV } from '@/lib/utils';
+import { llevaPeriodoRenta } from '@/lib/periodo-renta';
 import type { z } from 'zod';
 import type { Cotizacion } from '@/types/api';
 
@@ -26,7 +27,7 @@ export function Step3Terminos({ cotizacion, onBack, onNext }: Props) {
   const depositoModoInicial: Step3Form['depositoModo'] =
     cotizacion.depositoMonto ? 'MONTO' : 'NINGUNO';
 
-  const { register, handleSubmit, control, watch, setValue, formState: { errors, isSubmitting } } = useForm<Step3Form>({
+  const { register, handleSubmit, control, watch, setValue, setError, formState: { errors, isSubmitting } } = useForm<Step3Form>({
     resolver: zodResolver(step3Schema),
     defaultValues: {
       // Llega como string Decimal ("13.00"); con exento el input se desmonta y Zod lo rechazaba en silencio.
@@ -35,6 +36,8 @@ export function Step3Terminos({ cotizacion, onBack, onNext }: Props) {
       requiereFirma: cotizacion.requiereFirma ?? false,
       depositoModo: depositoModoInicial,
       depositoMonto: cotizacion.depositoMonto ? Number(cotizacion.depositoMonto) : null,
+      periodoRentaInicio: cotizacion.periodoRentaInicio ? isoToFechaSV(cotizacion.periodoRentaInicio) : '',
+      periodoRentaFin: cotizacion.periodoRentaFin ? isoToFechaSV(cotizacion.periodoRentaFin) : '',
       notas: cotizacion.notas,
       notasInternas: cotizacion.notasInternas,
     },
@@ -44,6 +47,9 @@ export function Step3Terminos({ cotizacion, onBack, onNext }: Props) {
   const depMonto = watch('depositoMonto');
   const iva = watch('porcentajeIva');
   const exento = watch('exentoIva');
+  const faltaPeriodo = llevaPeriodoRenta(cotizacion) && !watch('periodoRentaInicio') && !watch('periodoRentaFin');
+  // El backend rechaza una renovación sin período: es lo que extiende el acta al aprobarse.
+  const esRenovacion = Boolean(cotizacion.actaEntregaOrigenId);
 
   // Calculos en vivo para que el vendedor vea el contexto del deposito.
   // Recalculamos a partir del subtotal + el IVA del form (no del persistido)
@@ -63,14 +69,24 @@ export function Step3Terminos({ cotizacion, onBack, onNext }: Props) {
       : null;
 
   async function onSubmit(values: Step3Form) {
+    if (esRenovacion && !values.periodoRentaInicio) {
+      setError('periodoRentaFin', { message: 'Una renovación debe llevar período de renta' }, { shouldFocus: true });
+      return;
+    }
     await actualizar.mutateAsync({
       id: cotizacion.id,
       data: {
         porcentajeIva: values.porcentajeIva,
         exentoIva: values.exentoIva,
         requiereFirma: values.requiereFirma,
-        notas: values.notas || undefined,
-        notasInternas: values.notasInternas || undefined,
+        // '' y no undefined: con undefined el backend conservaba la nota anterior y no se podía vaciar.
+        notas: values.notas ?? '',
+        notasInternas: values.notasInternas ?? '',
+        // La venta por pérdida no muestra el campo: no se manda para no tocarlo.
+        ...(!cotizacion.esVentaPerdida && {
+          periodoRentaInicio: values.periodoRentaInicio || null,
+          periodoRentaFin: values.periodoRentaFin || null,
+        }),
         depositoMonto: values.depositoModo === 'MONTO' ? (values.depositoMonto ?? undefined) : undefined,
       },
     });
@@ -207,6 +223,43 @@ export function Step3Terminos({ cotizacion, onBack, onNext }: Props) {
           </span>
         </label>
       </FormSection>
+
+      {!cotizacion.esVentaPerdida && (
+        <FormSection title="Período de renta">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:max-w-md">
+            <div>
+              <label htmlFor="periodo-inicio" className="block text-sm font-medium text-tx mb-1.5">Inicio</label>
+              <input
+                id="periodo-inicio"
+                type="date"
+                className="w-full px-3 py-2 text-sm rounded-md border border-bd bg-bg text-tx focus:outline-none focus:border-accent"
+                {...register('periodoRentaInicio')}
+              />
+            </div>
+            <div>
+              <label htmlFor="periodo-fin" className="block text-sm font-medium text-tx mb-1.5">Fin</label>
+              <input
+                id="periodo-fin"
+                type="date"
+                className="w-full px-3 py-2 text-sm rounded-md border border-bd bg-bg text-tx focus:outline-none focus:border-accent"
+                {...register('periodoRentaFin')}
+              />
+            </div>
+          </div>
+          {errors.periodoRentaFin && (
+            <p className="text-xs text-danger mt-1.5">{errors.periodoRentaFin.message}</p>
+          )}
+          <p className="text-xs text-tx-3 mt-2">
+            Sale automáticamente en las observaciones de la cotización y pasa a la factura y al DTE. No hace falta escribirlo en las notas.
+          </p>
+          {faltaPeriodo && !esRenovacion && (
+            <p className="flex items-start gap-1.5 text-xs text-warn mt-2">
+              <span className="mt-0.5 shrink-0"><Icon name="alertTriangle" size={12} /></span>
+              Hay equipos en renta y falta el período. Podés continuar y registrarlo después en la factura.
+            </p>
+          )}
+        </FormSection>
+      )}
 
       <FormSection title="Notas">
         <div className="space-y-4">
