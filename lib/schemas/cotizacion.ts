@@ -29,6 +29,9 @@ export const step3Schema = z
     // exige en el superRefine. Así un residuo saneado (null) en modo NINGUNO
     // nunca bloquea el submit.
     depositoMonto: z.number().nullable().optional(),
+    // '' cuando el input date está vacío.
+    periodoRentaInicio: z.string().default(''),
+    periodoRentaFin: z.string().default(''),
     notas: z.string().optional().nullable(),
     notasInternas: z.string().optional().nullable(),
   })
@@ -38,6 +41,20 @@ export const step3Schema = z
         code: z.ZodIssueCode.custom,
         path: ['depositoMonto'],
         message: 'Ingresa un monto mayor a 0',
+      });
+    }
+    const { periodoRentaInicio: inicio, periodoRentaFin: fin } = data;
+    if (Boolean(inicio) !== Boolean(fin)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['periodoRentaFin'],
+        message: 'Completá la fecha de inicio y la de fin',
+      });
+    } else if (inicio && fin < inicio) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['periodoRentaFin'],
+        message: 'La fecha de fin debe ser igual o posterior al inicio',
       });
     }
   });

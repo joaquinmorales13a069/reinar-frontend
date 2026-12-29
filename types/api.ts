@@ -905,6 +905,9 @@ export type CrearCotizacionDto = {
   // Mutuamente excluyentes — validado por Zod y por el backend.
   depositoPorcentaje?: number;
   depositoMonto?: number;
+  // YYYY-MM-DD plano (el backend lo ancla a medianoche SV). Van las dos o ninguna; null limpia.
+  periodoRentaInicio?: string | null;
+  periodoRentaFin?: string | null;
 };
 
 export type ActualizarCotizacionDto = Partial<CrearCotizacionDto>;

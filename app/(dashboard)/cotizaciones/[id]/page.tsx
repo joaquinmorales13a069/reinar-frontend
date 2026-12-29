@@ -19,6 +19,7 @@ import { EquiposNoDisponiblesBanner } from '@/components/cotizaciones/EquiposNoD
 import { useCotizacion } from '@/hooks/use-cotizaciones';
 import { useCotizacionesRealtime } from '@/hooks/use-cotizaciones-realtime';
 import { formatDate } from '@/lib/utils';
+import { textoPeriodoRenta } from '@/lib/periodo-renta';
 import { useAuthStore } from '@/stores/auth.store';
 
 export default function CotizacionDetallePage({ params }: { params: Promise<{ id: string }> }) {
@@ -52,6 +53,7 @@ export default function CotizacionDetallePage({ params }: { params: Promise<{ id
   // Los botones de escritura se ocultan en VISUALIZADOR. El sidebar de Cliente,
   // fechas y timeline sigue visible — lectura para todos.
   const puedeEscribir = user?.rol !== 'VISUALIZADOR';
+  const periodoRenta = textoPeriodoRenta(cot);
   const sinPrecio = cot.esVentaPerdida ? cot.items.filter((i) => Number(i.tarifaAplicada) === 0).length : 0;
 
   return (
@@ -95,12 +97,13 @@ export default function CotizacionDetallePage({ params }: { params: Promise<{ id
             depositoMontoCotizacion={cot.depositoMonto}
           />
 
-          {(cot.notas || cot.notasInternas) && (
+          {(periodoRenta || cot.notas || cot.notasInternas) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {cot.notas && (
+              {(periodoRenta || cot.notas) && (
                 <div className="bg-bg border border-bd rounded-md p-4">
                   <h3 className="text-sm font-medium text-tx mb-2">Notas para el cliente</h3>
-                  <p className="text-sm text-tx-2 whitespace-pre-wrap">{cot.notas}</p>
+                  {periodoRenta && <p className="text-sm text-tx-2">{periodoRenta}</p>}
+                  {cot.notas && <p className="text-sm text-tx-2 whitespace-pre-wrap">{cot.notas}</p>}
                 </div>
               )}
               {cot.notasInternas && puedeEscribir && (
