@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Icon } from '@/components/ui/Icon';
 import { formatCurrency } from '@/lib/utils';
 import { agruparItemsCuerpo } from '@/lib/items-cuerpo';
+import { cantidadConUnidad } from '@/lib/cantidad';
 import { PiezaCuerpoRow } from '../items/PiezaCuerpoRow';
 import { Fragment } from 'react';
 import type { Cotizacion, PeriodoItem, TipoItemCotizacion } from '@/types/api';
@@ -64,7 +65,7 @@ export function ItemsTabla({ cotizacion }: { cotizacion: Cotizacion }) {
                 )}
               </td>
               <td className="px-3 py-2 text-right tabular-nums">
-                {it.cantidadUnidades}
+                {cantidadConUnidad(it)}
                 {it.cantidadDias > 1 && (
                   <span className="text-tx-3"> × {it.cantidadDias} días</span>
                 )}

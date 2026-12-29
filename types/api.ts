@@ -809,6 +809,8 @@ export type CotizacionItem = {
   despachado?: boolean;
   // Solo viene en GET /cotizaciones/:id; otras respuestas con items no lo incluyen.
   equipo?: { id: string; codigo: string; nombre: string; estado: EstadoEquipo } | null;
+  // Solo viene en el detalle de cotización y de factura.
+  servicio?: { unidad: string } | null;
 };
 
 // Forma reducida devuelta por GET /cotizaciones (lista).

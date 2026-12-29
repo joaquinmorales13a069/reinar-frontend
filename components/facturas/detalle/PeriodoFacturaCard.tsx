@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useActualizarFactura } from '@/hooks/use-facturas';
 import { useActa, useActasDeFactura } from '@/hooks/use-actas';
 import { fechaSVToIso } from '@/lib/utils';
+import { llevaPeriodoRenta } from '@/lib/periodo-renta';
 import type { Factura } from '@/types/api';
 
 const inputCls =
@@ -106,6 +107,9 @@ export function PeriodoFacturaCard({ factura }: { factura: Factura }) {
               />
             </div>
           </div>
+          {!llevaPeriodoRenta(factura.cotizacion) && (
+            <p className="text-xs text-tx-3 mt-2">Opcional: esta factura no incluye equipo en renta.</p>
+          )}
           {error && <p className="text-xs text-danger mt-2">{error}</p>}
           <div className="mt-3 flex justify-end">
             <button

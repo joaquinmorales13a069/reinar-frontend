@@ -12,6 +12,7 @@ import type { Cotizacion } from '@/types/api';
 import { EquiposNoDisponiblesBanner } from '../EquiposNoDisponiblesBanner';
 import { PiezaCuerpoRow } from '../items/PiezaCuerpoRow';
 import { agruparItemsCuerpo } from '@/lib/items-cuerpo';
+import { cantidadConUnidad } from '@/lib/cantidad';
 import {
   EnvioCorreoCotizacion,
   envioCorreoInicial,
@@ -90,7 +91,7 @@ export function Step4Resumen({ cotizacion, onBack }: Props) {
               <tr className="border-t border-bd">
                 <td className="px-3 py-1.5">{it.descripcion}</td>
                 <td className="px-3 py-1.5 text-right font-mono">
-                  {it.cantidadUnidades}
+                  {cantidadConUnidad(it)}
                   {aplicaDias && it.cantidadDias > 1 && (
                     <span className="text-tx-3"> × {it.cantidadDias} días</span>
                   )}

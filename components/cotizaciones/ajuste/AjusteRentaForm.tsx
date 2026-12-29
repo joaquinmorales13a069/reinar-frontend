@@ -22,6 +22,7 @@ import {
 import { AgregarItemModal } from '@/components/cotizaciones/wizard/AgregarItemModal';
 import { usePreviewAjuste, useAplicarAjuste } from '@/hooks/use-ajustes';
 import { fechaSVToIso, formatCurrency } from '@/lib/utils';
+import { cantidadConUnidad, cantidadValida, mensajeCantidad, pasoCantidad } from '@/lib/cantidad';
 import type {
   AgregarItemDto,
   AjusteInput,
@@ -33,6 +34,7 @@ import type {
   PreviewAjuste,
   ResultadoAjuste,
   RolUsuario,
+  TipoItemCotizacion,
 } from '@/types/api';
 
 export const ROLES_AJUSTE: RolUsuario[] = ['ADMIN', 'GERENTE', 'OPERADOR'];
@@ -57,13 +59,13 @@ const enteroPositivo = z
 type Tope = { max: number; motivo: 'ya despachado' | 'renovación' };
 
 // Espeja ajusteSchema del backend; solo los ítems ya despachados o renovados tienen tope de unidades, por eso el schema se arma por cotización.
-function crearAjusteSchema(topes: Map<string, Tope>) {
+function crearAjusteSchema(topes: Map<string, Tope>, tipos: Map<string, TipoItemCotizacion>) {
   return z
     .object({
       items: z.array(
         z.object({
           id: z.string(),
-          cantidadUnidades: enteroPositivo,
+          cantidadUnidades: z.number({ message: 'Requerido' }),
           cantidadDias: enteroPositivo,
           periodo: z.enum(['DIA', 'SEMANA', 'QUINCENA', 'MES', 'CUSTOM']),
           periodoCustomLabel: z.string().max(50, 'Máximo 50 caracteres'),
@@ -84,6 +86,10 @@ function crearAjusteSchema(topes: Map<string, Tope>) {
     })
     .superRefine((data, ctx) => {
       data.items.forEach((it, i) => {
+        const tipo = tipos.get(it.id);
+        if (tipo && !cantidadValida(tipo, String(it.cantidadUnidades))) {
+          ctx.addIssue({ code: 'custom', path: ['items', i, 'cantidadUnidades'], message: mensajeCantidad(tipo) });
+        }
         const tope = topes.get(it.id);
         if (tope && it.cantidadUnidades > tope.max) {
           ctx.addIssue({
@@ -141,7 +147,7 @@ function agregadoValido(a: Agregado): boolean {
   const tarifaOk = a.tarifa === ''
     ? a.dto.tipo !== 'CUSTOM'
     : DECIMAL_2.test(a.tarifa) && /[1-9]/.test(a.tarifa);
-  return ENTERO_POSITIVO.test(a.unidades) && ENTERO_POSITIVO.test(a.dias) && tarifaOk;
+  return cantidadValida(a.dto.tipo, a.unidades) && ENTERO_POSITIVO.test(a.dias) && tarifaOk;
 }
 
 function dtoDeAgregado(a: Agregado): AgregarItemDto {
@@ -255,7 +261,7 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
       if (it.despachado) topes.set(it.id, { max: it.cantidadUnidades, motivo: 'ya despachado' });
       else if (it.cotizacionItemOrigenId) topes.set(it.id, { max: it.cantidadUnidades, motivo: 'renovación' });
     }
-    return crearAjusteSchema(topes);
+    return crearAjusteSchema(topes, new Map(itemsAjustables.map((it) => [it.id, it.tipo])));
   }, [itemsAjustables]);
   // El cuerpo carga el precio; sus piezas se listan debajo como referencia de lo que mueve en inventario.
   const piezasPorCuerpo = useMemo(() => {
@@ -412,7 +418,7 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
               <thead className="bg-bg-sunken text-2xs uppercase tracking-wider text-tx-3">
                 <tr>
                   <th className="text-left px-2 py-2 font-medium">Descripción</th>
-                  <th className="text-left px-2 py-2 font-medium w-20">Unidades</th>
+                  <th className="text-left px-2 py-2 font-medium w-28">Unidades</th>
                   <th className="text-left px-2 py-2 font-medium w-20">Cantidad</th>
                   <th className="text-left px-2 py-2 font-medium w-36">Periodo</th>
                   <th className="text-left px-2 py-2 font-medium w-28">Tarifa</th>
@@ -436,7 +442,7 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
                       <td className="px-2 py-2">
                         <div className={`font-medium text-tx ${eliminado ? 'line-through' : ''}`}>{orig.descripcion}</div>
                         <div className="text-2xs text-tx-3 mt-0.5">
-                          {eliminado ? 'Se eliminará' : `Original: ${orig.cantidadUnidades} u. × ${orig.cantidadDias} · ${formatCurrency(orig.subtotal)}`}
+                          {eliminado ? 'Se eliminará' : `Original: ${orig.servicio ? cantidadConUnidad(orig) : `${orig.cantidadUnidades} u.`} × ${orig.cantidadDias} · ${formatCurrency(orig.subtotal)}`}
                         </div>
                         {piezas.length > 0 && (
                           <div className="text-2xs text-tx-3 mt-0.5">
@@ -447,9 +453,8 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
                       <td className="px-2 py-2">
                         <input
                           type="number"
-                          min={1}
+                          {...pasoCantidad(orig.tipo)}
                           max={tope}
-                          step={1}
                           // readOnly y no disabled: RHF descarta el valor de los campos disabled y el ítem llegaría sin unidades.
                           readOnly={unidadesFijas}
                           aria-disabled={unidadesFijas}
@@ -557,15 +562,16 @@ export function AjusteRentaForm({ cotizacion, fechaInicioDefault, fechaFinDefaul
                       <td className="px-2 py-2">
                         <input
                           type="number"
-                          min={1}
-                          step={1}
+                          {...pasoCantidad(a.dto.tipo)}
                           readOnly={unidadesFijas}
                           aria-disabled={unidadesFijas}
                           value={a.unidades}
                           onChange={(e) => editarAgregado(a.key, 'unidades', e.target.value)}
                           className={`${inputBase} font-mono ${unidadesFijas ? 'opacity-50 cursor-not-allowed' : ''}`}
                         />
-                        {!ENTERO_POSITIVO.test(a.unidades) && <p className="text-xs text-danger mt-1">Mínimo 1</p>}
+                        {!cantidadValida(a.dto.tipo, a.unidades) && (
+                          <p className="text-xs text-danger mt-1">{mensajeCantidad(a.dto.tipo)}</p>
+                        )}
                       </td>
                       <td className="px-2 py-2">
                         <input

@@ -3,6 +3,7 @@
 import { Fragment } from 'react';
 import Link from 'next/link';
 import { agruparItemsCuerpo } from '@/lib/items-cuerpo';
+import { cantidadConUnidad } from '@/lib/cantidad';
 import { PiezaCuerpoRow } from '@/components/cotizaciones/items/PiezaCuerpoRow';
 import { formatCurrency } from '@/lib/utils';
 import type { Factura } from '@/types/api';
@@ -52,7 +53,7 @@ export function ItemsFacturadosCard({ factura }: { factura: Factura }) {
                 {PERIODO_LABEL[it.periodo] ?? it.periodo}
               </td>
               <td className="px-4 py-2 text-right tabular-nums">
-                {it.cantidadUnidades}
+                {cantidadConUnidad(it)}
                 {aplicaDias && it.cantidadDias > 1 && (
                   <span className="text-tx-3"> × {it.cantidadDias} días</span>
                 )}
