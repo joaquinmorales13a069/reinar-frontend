@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useState } from 'react';
+import Decimal from 'decimal.js';
 import { Icon } from '@/components/ui/Icon';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Badge } from '@/components/ui/Badge';
@@ -10,12 +11,14 @@ import { AgregarItemModal } from './AgregarItemModal';
 import { EquiposNoDisponiblesBanner } from '../EquiposNoDisponiblesBanner';
 import { PiezaCuerpoRow } from '../items/PiezaCuerpoRow';
 import { agruparItemsCuerpo } from '@/lib/items-cuerpo';
+import { cantidadValida, mensajeCantidad, pasoCantidad, textoUnidad } from '@/lib/cantidad';
 import type { Cotizacion, CotizacionItem, EditarItemDto, PeriodoItem, TipoItemCotizacion } from '@/types/api';
 
 // Preview local mientras el operador tipea; el backend confirma el subtotal real.
 // Toda tarifa es diaria (el período solo elige el tramo), igual que calcularSubtotal del backend.
 function previewSubtotal(tarifa: number, unidades: number, dias: number): number {
-  return tarifa * unidades * dias;
+  // Decimal: con cantidades como 102.35 el float puede correr un centavo respecto al backend.
+  return new Decimal(tarifa).mul(unidades).mul(dias).toDecimalPlaces(2).toNumber();
 }
 
 const PERIODO_LABEL: Record<PeriodoItem, string> = {
@@ -122,12 +125,13 @@ function ItemRow({
     );
   }
 
-  const unidadesN = parseInt(unidades, 10);
+  const esServicio = it.tipo === 'SERVICIO';
+  const unidadesN = esServicio ? parseFloat(unidades) : Math.max(1, parseInt(unidades, 10));
   const diasN     = parseInt(dias, 10);
   const tarifaN   = parseFloat(tarifa);
   const subtotalPreview =
     Number.isFinite(unidadesN) && Number.isFinite(diasN) && Number.isFinite(tarifaN)
-      ? previewSubtotal(tarifaN, Math.max(1, unidadesN), Math.max(1, diasN))
+      ? previewSubtotal(tarifaN, unidadesN, Math.max(1, diasN))
       : Number(it.subtotal);
 
   return (
@@ -173,15 +177,21 @@ function ItemRow({
         ) : (
           <input
             type="number"
-            min={1}
-            className="w-16 text-right font-mono bg-transparent border-b border-transparent hover:border-bd focus:border-accent focus:outline-none"
+            {...pasoCantidad(it.tipo)}
+            aria-label={`Cantidad de ${it.descripcion}`}
+            className={`${esServicio ? 'w-20' : 'w-16'} text-right font-mono bg-transparent border-b border-transparent hover:border-bd focus:border-accent focus:outline-none`}
             value={unidades}
             onChange={(e) => {
               setUnidades(e.target.value);
               setErrorCantidad(null);
             }}
             onBlur={() => {
-              const n = parseInt(unidades, 10) || 1;
+              // Un servicio no se redondea solo: facturar m² distintos a los medidos es un error de cobro.
+              if (esServicio && !cantidadValida(it.tipo, unidades)) {
+                setErrorCantidad(mensajeCantidad(it.tipo));
+                return;
+              }
+              const n = esServicio ? Number(unidades) : parseInt(unidades, 10) || 1;
               if (n !== it.cantidadUnidades) {
                 patchCantidad(n, {
                   onSuccess: () => setErrorCantidad(null),
@@ -193,6 +203,7 @@ function ItemRow({
             }}
           />
         )}
+        {esServicio && <span className="ml-1 text-xs text-tx-3">{textoUnidad(it.servicio?.unidad)}</span>}
         {errorCantidad && <p className="text-xs text-danger mt-1">{errorCantidad}</p>}
       </td>
       <td className="px-3 py-2 text-right">
@@ -288,7 +299,7 @@ export function Step2Items({ cotizacion, onBack, onNext }: Props) {
                 <th className="text-left px-3 py-2 font-medium w-32">Tipo</th>
                 <th className="text-left px-3 py-2 font-medium">Descripción</th>
                 <th className="text-left px-3 py-2 font-medium w-32">Tramo</th>
-                <th className="text-right px-3 py-2 font-medium w-20">Cant.</th>
+                <th className="text-right px-3 py-2 font-medium w-32">Cant.</th>
                 <th className="text-right px-3 py-2 font-medium w-20">Días</th>
                 <th className="text-right px-3 py-2 font-medium w-32">Precio por día</th>
                 <th className="text-right px-3 py-2 font-medium w-32">Subtotal</th>

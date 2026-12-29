@@ -33,6 +33,7 @@ import {
   descargarFacturaPdfBranded,
   descargarFacturaJsonDTE,
 } from '@/hooks/use-facturas';
+import { llevaPeriodoRenta } from '@/lib/periodo-renta';
 import { useAuthStore } from '@/stores/auth.store';
 // Alias para no chocar con el const local `nombreCliente` usado en el JSX.
 import { nombreCliente as nombreClienteDe } from '@/lib/utils';
@@ -79,9 +80,9 @@ export default function FacturaDetallePage({ params }: { params: Promise<{ id: s
   // VISUALIZADOR no puede crear ni modificar registros.
   const puedeEscribir = user && user.rol !== 'VISUALIZADOR';
   // Sin período de renta el backend rechaza la emisión (422) — bloqueamos antes.
-  // La venta por pérdida no tiene período de renta: no se exige ni se muestra.
+  // Solo se exige con equipo en renta: servicios, consumibles y venta por pérdida se emiten sin él.
   const faltaPeriodo =
-    !factura.cotizacion.esVentaPerdida && (!factura.periodoRentaInicio || !factura.periodoRentaFin);
+    llevaPeriodoRenta(factura.cotizacion) && (!factura.periodoRentaInicio || !factura.periodoRentaFin);
   // SUJETO_EXCLUIDO histórico (FSE) no se emite desde ventas — se gestiona en
   // Compras. FEX (fase 2) ya no se bloquea: emite, pero exige datos de
   // exportación (ver faltanDatosExportacion) antes de poder emitir.
